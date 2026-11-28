@@ -323,3 +323,5 @@
 - 2026-11-28 B-1228 カード分割の物体単位化を検討し、試作成功で採用方向とした。境界色の中央値による氾濫（v1）は fg_ratio 0.97〜1.0 で失敗、境界シードの領域成長（v2、step_tol=10）は家3軒を個別カードとして切り出せた（fg_ratio 0.57〜0.79、コンタクトシートで目視確認）。帯状カードとの二層併用が結論で、本実装（接地帯の分離つき）は B-1230 に登録。詳細: iterations/2026-11-28-B-1228-lead.md
 
 - 2026-11-28 B-1230 物体カードの本実装を統合。image_scene.py に grow_background_mask／object_cutout（B-1228 v2 の純 Python 移植）を追加し、レジストリ要素から Object_<id> カードを生成（帯状カードと二層併用、切り分け不能は理由つきで skipped）。接地帯は coverage カットを実測で退け、bbox クリップを規則とした。moonpost で家3軒 fg 0.60〜0.73＋郵便受け・郵便屋も生成、歩行経路は不変。詳細: iterations/2026-11-28-B-1230-lead.md
+
+- 2026-11-29 B-315 AIプレイによる設計検証スイートを統合。ai_loop/design_check.py（uzu-design-check/1）＋uzu.py design-check／MCP design_check を追加し、hikari に DESIGN_DRIVER（main／detour／reverse）を定義。レベル検証・ルート比較（main 2,074f 最速、reverse 1.26倍）・バランス統計（3腕前×3回、全クリア）を実走で確認。塞いだルート（欠片を浮遊）は unreachable として検出、強すぎる敵は FakeGame の即死帯で unclearable＋stuck_point フラグを検証。詳細: iterations/2026-11-29-B-315-lead.md
