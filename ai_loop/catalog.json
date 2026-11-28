@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 34,
+  "cli": 35,
   "command": 72,
-  "mcp": 85,
+  "mcp": 86,
   "preset": 7,
-  "script": 54,
+  "script": 55,
   "class": 16,
-  "total": 268
+  "total": 271
  },
  "entries": [
   {
@@ -116,6 +116,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py catalog <word> [<word> ...] [--limit N] [--caps a,b] [--profile caps.json]"
+  },
+  {
+   "name": "check-view",
+   "kind": "cli",
+   "description": "simplified check view + numeric dump (uzu-check-view/1, B-317) from a build spec",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py check-view <project> --spec <spec.json> [--out <dir>]"
   },
   {
    "name": "collision-check",
@@ -1677,6 +1690,24 @@
    "fallback": null,
    "maps_to": {
     "tool": "catalog",
+    "command": ""
+   }
+  },
+  {
+   "name": "check_view",
+   "kind": "mcp",
+   "description": "Simplified check view + numeric dump (uzu-check-view/1, B-317) from a B-1207 build spec, without running the engine: element counts, projected screen boxes, occupancy, edge margins (negative = clipped), viewport and ground occupancy grids, plus a wireframe diagram PNG keyed by element index.",
+   "tags": [
+    "check",
+    "check-view",
+    "mcp",
+    "view"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "check-view",
     "command": ""
    }
   },
@@ -3297,6 +3328,18 @@
     "script"
    ],
    "source": "ai_loop/catalog.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "check_view",
+   "kind": "script",
+   "description": "Simplified check view + numeric dump (BACKLOG B-317).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/check_view.py",
    "required_capabilities": [],
    "fallback": null
   },
