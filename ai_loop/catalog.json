@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 35,
+  "cli": 36,
   "command": 72,
-  "mcp": 86,
+  "mcp": 87,
   "preset": 7,
-  "script": 55,
+  "script": 56,
   "class": 16,
-  "total": 271
+  "total": 274
  },
  "entries": [
   {
@@ -233,6 +233,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py font-locale-check <font.ttf|otf|ttc> [--face N] [--list-faces] [--out report.json]"
+  },
+  {
+   "name": "game-diagnose",
+   "kind": "cli",
+   "description": "one diagnosis report (uzu-game-diagnose/1, B-318): determinism + soak flow checks bundled with design / feel / spec-diff / check-view / ui-quality verdicts",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py game-diagnose <project> [--seed N] [--skip-live] [--out <dir>]"
   },
   {
    "name": "image-scene",
@@ -1893,6 +1906,24 @@
    }
   },
   {
+   "name": "game_diagnose",
+   "kind": "mcp",
+   "description": "One game diagnosis report (uzu-game-diagnose/1, B-318): live determinism (fixed-seed replay x2, state-hash comparison) and 300-frame no-input soak checks, bundled with the design-check, feel, spec-diff, check-view and ui-quality verdicts found in the project. Returns JSON plus a text rendering listing every section's verdict and the improvement suggestions.",
+   "tags": [
+    "diagnose",
+    "game",
+    "game-diagnose",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "game-diagnose",
+    "command": ""
+   }
+  },
+  {
    "name": "image_check",
    "kind": "mcp",
    "description": "Check a screenshot: color balance, muddiness, detail by height and composition.",
@@ -3436,6 +3467,18 @@
     "script"
    ],
    "source": "ai_loop/font_locale_check.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "game_diagnose",
+   "kind": "script",
+   "description": "Game diagnosis report (BACKLOG B-318).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/game_diagnose.py",
    "required_capabilities": [],
    "fallback": null
   },

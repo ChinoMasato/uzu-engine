@@ -107,6 +107,17 @@ TOOLS = {
         },
         ["spec"],
     ),
+    "game_diagnose": (
+        "game-diagnose",
+        "",
+        "One game diagnosis report (uzu-game-diagnose/1, B-318): live determinism (fixed-seed replay x2, state-hash comparison) and 300-frame no-input soak checks, bundled with the design-check, feel, spec-diff, check-view and ui-quality verdicts found in the project. Returns JSON plus a text rendering listing every section's verdict and the improvement suggestions.",
+        {
+            "seed": _str("Seed for the live checks (default 7)"),
+            "skip-live": {"type": "boolean", "description": "Skip the live determinism/soak/design runs (report sections as not_run)"},
+            "out": _str("Directory to also write game_diagnose.json/.txt into"),
+        },
+        [],
+    ),
     "music_generate": (
         "music-gen",
         "",
