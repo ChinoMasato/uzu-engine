@@ -325,3 +325,5 @@
 - 2026-11-28 B-1230 物体カードの本実装を統合。image_scene.py に grow_background_mask／object_cutout（B-1228 v2 の純 Python 移植）を追加し、レジストリ要素から Object_<id> カードを生成（帯状カードと二層併用、切り分け不能は理由つきで skipped）。接地帯は coverage カットを実測で退け、bbox クリップを規則とした。moonpost で家3軒 fg 0.60〜0.73＋郵便受け・郵便屋も生成、歩行経路は不変。詳細: iterations/2026-11-28-B-1230-lead.md
 
 - 2026-11-29 B-315 AIプレイによる設計検証スイートを統合。ai_loop/design_check.py（uzu-design-check/1）＋uzu.py design-check／MCP design_check を追加し、hikari に DESIGN_DRIVER（main／detour／reverse）を定義。レベル検証・ルート比較（main 2,074f 最速、reverse 1.26倍）・バランス統計（3腕前×3回、全クリア）を実走で確認。塞いだルート（欠片を浮遊）は unreachable として検出、強すぎる敵は FakeGame の即死帯で unclearable＋stuck_point フラグを検証。詳細: iterations/2026-11-29-B-315-lead.md
+
+- 2026-11-29 B-317 簡易チェック画面と数値ダンプを統合。ai_loop/check_view.py（uzu-check-view/1）＋uzu.py check-view／MCP check_view を追加。build spec からエンジン無しで、要素ごとの画面bbox・占有率・余白と画面／地面の占有グリッドの数値ダンプと、上面図のチェック描画PNG（当たり判定フレーム・番号ラベル・カメラ視線）を出す。moonpost の spec（29要素）で実走確認、要素欠けは単体テストで数値変化として固定。詳細: iterations/2026-11-29-B-317-lead.md
