@@ -189,7 +189,7 @@
 | B-1230 物体カードの本実装 | リード | agent/b-1230-lead | ai_loop/image_scene.py | 反映済み | 2026-11-28 |
 | B-315 AIプレイによる設計検証スイート | リード | agent/b-315-lead | ai_loop/design_check.py | 反映済み | 2026-11-29 |
 | B-317 簡易チェック画面と数値ダンプ | リード | agent/b-317-lead | ai_loop/check_view.py | 反映済み | 2026-11-29 |
-| B-318 ゲーム診断レポート | リード | agent/b-318-lead | ai_loop/game_diagnose.py | 作業中 | 2026-11-29 |
+| B-318 ゲーム診断レポート | リード | agent/b-318-lead | ai_loop/game_diagnose.py | 反映済み | 2026-11-29 |
 | B-1225 CLI パス解決の統一 | Gemini 4 (AI Studio)＋リード | agent/b-1225-gemini | ai_loop/pathutil.py・ai_loop/uzu.py・ai_loop/spec_registry.py | 反映済み | 2026-11-28 |
 | B-1226 レジストリ bbox 範囲検査 | Gemini 4 (AI Studio)＋リード | agent/b-1226-gemini | ai_loop/spec_registry.py | 反映済み | 2026-11-28 |
 | B-1227 spec-diff 候補ゲート分離 | リード（Gemini 生成は不採用） | agent/b-1227-gemini | ai_loop/spec_diff.py | 反映済み | 2026-11-28 |

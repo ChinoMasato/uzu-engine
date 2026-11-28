@@ -327,3 +327,5 @@
 - 2026-11-29 B-315 AIプレイによる設計検証スイートを統合。ai_loop/design_check.py（uzu-design-check/1）＋uzu.py design-check／MCP design_check を追加し、hikari に DESIGN_DRIVER（main／detour／reverse）を定義。レベル検証・ルート比較（main 2,074f 最速、reverse 1.26倍）・バランス統計（3腕前×3回、全クリア）を実走で確認。塞いだルート（欠片を浮遊）は unreachable として検出、強すぎる敵は FakeGame の即死帯で unclearable＋stuck_point フラグを検証。詳細: iterations/2026-11-29-B-315-lead.md
 
 - 2026-11-29 B-317 簡易チェック画面と数値ダンプを統合。ai_loop/check_view.py（uzu-check-view/1）＋uzu.py check-view／MCP check_view を追加。build spec からエンジン無しで、要素ごとの画面bbox・占有率・余白と画面／地面の占有グリッドの数値ダンプと、上面図のチェック描画PNG（当たり判定フレーム・番号ラベル・カメラ視線）を出す。moonpost の spec（29要素）で実走確認、要素欠けは単体テストで数値変化として固定。詳細: iterations/2026-11-29-B-317-lead.md
+
+- 2026-11-29 B-318 ゲーム診断レポートを統合。ai_loop/game_diagnose.py（uzu-game-diagnose/1）＋uzu.py game-diagnose／MCP game_diagnose を追加。固定シード再生×2の決定性チェックと入力なし300フレームのソーク（追補の診断フロー）を実走セクションとし、B-315設計検証・手応え・仕様差分・B-317チェックビュー・UI品質の既存判定を束ねて、文章に全セクションの判定と改善提案を並べる。hikari は overall PASS、moonpost は spec_diff の未一致 glow 4件で WARN を実走確認。詳細: iterations/2026-11-29-B-318-lead.md
