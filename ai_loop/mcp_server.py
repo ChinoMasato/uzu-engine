@@ -97,6 +97,16 @@ TOOLS = {
         },
         [],
     ),
+    "check_view": (
+        "check-view",
+        "",
+        "Simplified check view + numeric dump (uzu-check-view/1, B-317) from a B-1207 build spec, without running the engine: element counts, projected screen boxes, occupancy, edge margins (negative = clipped), viewport and ground occupancy grids, plus a wireframe diagram PNG keyed by element index.",
+        {
+            "spec": _str("Path to the build spec JSON"),
+            "out": _str("Output directory for check_view.json/png (default <project>/check_view)"),
+        },
+        ["spec"],
+    ),
     "music_generate": (
         "music-gen",
         "",

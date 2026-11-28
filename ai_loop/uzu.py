@@ -59,6 +59,8 @@ or through ai_loop\\windows\\uzu.bat.
   uzu.py design-check <project> [--runs N] [--seed N] [--skills a,b,c] [--routes-only]
                   design verification by AI play (uzu-design-check/1, B-315): level targets,
                   route comparison and balance statistics for a DESIGN_DRIVER project
+  uzu.py check-view <project> --spec <spec.json> [--out <dir>]
+                  simplified check view + numeric dump (uzu-check-view/1, B-317) from a build spec
   uzu.py music-gen <project> [--preset NAME] [--seed N] [--bars N] [--all] [--out <dir>]
   uzu.py debug-capture <project> <sequence.json> [--out <dir>] [--every N] [--log <play.jsonl>] [--seed N]
                   generate procedural BGM WAVs (uzu-music/1, B-1110)
@@ -1349,6 +1351,26 @@ def design_check_cmd(project, args):
         return design_check.run_cli(project, args)
     except (OSError, ValueError) as e:
         raise ToolError(str(e), command="design-check")
+
+
+def check_view_cmd(project, args):
+    """Simplified check view + numeric dump (B-317, see ai_loop/check_view.py):
+    --spec <spec.json> [--out <dir>]. Derives the dump and diagram from a
+    B-1207 build spec without running the engine."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import check_view
+    import pathutil
+
+    spec_arg = opt(args, "spec")
+    if not spec_arg:
+        raise ToolError("check-view needs --spec <spec.json>", command="check-view")
+    out_dir = opt(args, "out")
+    try:
+        spec_path = pathutil.resolve_input_path(project, spec_arg)["path"]
+        return check_view.run_cli(project, spec_path, out_dir)
+    except (OSError, ValueError, KeyError) as e:
+        raise ToolError(str(e), command="check-view")
 
 
 def music_gen_cmd(project, args):
@@ -2924,7 +2946,7 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view") or not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
@@ -2932,7 +2954,7 @@ def main(argv):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))
