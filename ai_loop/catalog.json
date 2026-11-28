@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 33,
+  "cli": 34,
   "command": 72,
-  "mcp": 84,
+  "mcp": 85,
   "preset": 7,
-  "script": 53,
+  "script": 54,
   "class": 16,
-  "total": 265
+  "total": 268
  },
  "entries": [
   {
@@ -142,6 +142,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py debug-capture <project> <sequence.json> [--out <dir>] [--every N] [--log <play.jsonl>] [--seed N] --image-id ID [--report report.json --spec spec.json]), and maintains shared"
+  },
+  {
+   "name": "design-check",
+   "kind": "cli",
+   "description": "design verification by AI play (uzu-design-check/1, B-315): level targets, route comparison and balance statistics for a DESIGN_DRIVER project",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py design-check <project> [--runs N] [--seed N] [--skills a,b,c] [--routes-only]"
   },
   {
    "name": "dialogue",
@@ -1740,6 +1753,24 @@
    }
   },
   {
+   "name": "design_check",
+   "kind": "mcp",
+   "description": "Design verification by AI play (uzu-design-check/1, B-315): level targets reached per route, route time comparison, and balance statistics across expert/normal/novice skill levels with stuck-point and unclearable flags. Needs the project's verify_playthrough.py to export a DESIGN_DRIVER.",
+   "tags": [
+    "check",
+    "design",
+    "design-check",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "design-check",
+    "command": ""
+   }
+  },
+  {
    "name": "dialogue_validate",
    "kind": "mcp",
    "description": "Validate a dialogue and quest-flag graph. Report unreachable nodes, missing branches, flag errors and text lengths. Optionally write the verified graph.",
@@ -3302,6 +3333,18 @@
     "script"
    ],
    "source": "ai_loop/debug_capture.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "design_check",
+   "kind": "script",
+   "description": "Design verification by AI play (BACKLOG B-315).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/design_check.py",
    "required_capabilities": [],
    "fallback": null
   },

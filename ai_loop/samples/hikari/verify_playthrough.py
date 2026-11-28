@@ -215,3 +215,46 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# B-315: design verification by AI play (ai_loop/design_check.py). The
+# routes reuse the ROUTE waypoint chains above (the village's open
+# lanes); they differ in the order the shards are collected, so the
+# route comparison measures what the order costs. The lantern leg's
+# expectation is the clear itself.
+def _shard_leg(name, waypoints, target, shards):
+    legs = [{"goto": [x, z]} for x, z in waypoints]
+    legs.append({"name": name, "goto": [target[0], target[1]],
+                 "expect": {"Main:shards": shards}})
+    return legs
+
+
+_LANTERN = [{"goto": [-2.2, -8.2]},
+            {"name": "lantern", "goto": [0.0, -8.0],
+             "expect": {"Main:cleared": True}}]
+_CRATE = [(6.1, 0.6)]
+_POND = [(3.0, 3.2), (5.2, 6.9), (7.6, 6.4)]
+_TREE = [(0.5, 6.0), (0.5, -1.0), (-3.4, -6.2), (-7.6, -8.6), (-4.9, -8.6)]
+
+DESIGN_DRIVER = {
+    "state": STATE,
+    "position": "Main/Player:global_position",
+    "interact_action": "interact",
+    "success": {"Main:cleared": True},
+    "metrics": {"shards": "Main:shards"},
+    "balance_route": "main",
+    "routes": {
+        "main": (_shard_leg("shard_crate", [], _CRATE[0], 1)
+                 + _shard_leg("shard_pond", _POND[:-1], _POND[-1], 2)
+                 + _shard_leg("shard_tree", _TREE[:-1], _TREE[-1], 3)
+                 + _LANTERN),
+        "detour": (_shard_leg("shard_tree", _TREE[:-1], _TREE[-1], 1)
+                   + _shard_leg("shard_pond", _POND[:-1], _POND[-1], 2)
+                   + _shard_leg("shard_crate", [], _CRATE[0], 3)
+                   + _LANTERN),
+        "reverse": (_shard_leg("shard_pond", _POND[:-1], _POND[-1], 1)
+                    + _shard_leg("shard_crate", [], _CRATE[0], 2)
+                    + _shard_leg("shard_tree", _TREE[:-1], _TREE[-1], 3)
+                    + _LANTERN),
+    },
+}

@@ -85,6 +85,18 @@ TOOLS = {
         },
         ["sequence"],
     ),
+    "design_check": (
+        "design-check",
+        "",
+        "Design verification by AI play (uzu-design-check/1, B-315): level targets reached per route, route time comparison, and balance statistics across expert/normal/novice skill levels with stuck-point and unclearable flags. Needs the project's verify_playthrough.py to export a DESIGN_DRIVER.",
+        {
+            "runs": _str("Balance runs per skill level (default 3)"),
+            "seed": _str("Base seed (default 7)"),
+            "skills": _str("Comma-separated skill levels (default expert,normal,novice)"),
+            "routes-only": _str("Skip the balance runs: 'true' or 'false' (default false)"),
+        },
+        [],
+    ),
     "music_generate": (
         "music-gen",
         "",
