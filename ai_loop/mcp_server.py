@@ -118,6 +118,26 @@ TOOLS = {
         },
         [],
     ),
+    "step_record": (
+        "step-record",
+        "",
+        "Fixed-step recording (uzu-step-record/1, B-319): play a replay file at the fixed 60 fps, storing every frame's inputs and B-307 state hash in a sha256 hash chain (tamper-evident verification record). With out, the full record is written to that file and the reply carries a truncated copy.",
+        {
+            "replay": _str("Replay JSON in the sample_replay.json shape ({events: [{frame, action, pressed}]})"),
+            "seed": _str("Game seed (default 7)"),
+            "out": _str("Write the full record JSON to this path"),
+        },
+        ["replay"],
+    ),
+    "step_verify": (
+        "step-verify",
+        "",
+        "Verify a B-319 step record: recompute its hash chain offline (edits are located to the frame), then replay the game live with the recorded seed and inputs and report the first frame whose live chain diverges from the record.",
+        {
+            "record": _str("Path to a uzu-step-record/1 record JSON"),
+        },
+        ["record"],
+    ),
     "music_generate": (
         "music-gen",
         "",
