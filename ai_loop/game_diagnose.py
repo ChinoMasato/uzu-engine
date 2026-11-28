@@ -68,13 +68,13 @@ def _play_sample_replay(seed=7):
     last_hash = None
     with Game(SAMPLE_GAME, seed=seed) as game:
         obs = game.observe()
-        seen.extend(e.get("name") for e in obs.get("events", []))
+        seen.extend(e.get("name") or e.get("id") or e.get("type") for e in obs.get("events", []))
         while frames < 1500:
             press = [e["action"] for e in by_frame.get(frames, []) if e["pressed"]]
             release = [e["action"] for e in by_frame.get(frames, []) if not e["pressed"]]
             obs = game.step(frames=1, press=press, release=release)
             frames += 1
-            seen.extend(e.get("name") for e in obs.get("events", []))
+            seen.extend(e.get("name") or e.get("id") or e.get("type") for e in obs.get("events", []))
             if frames % 60 == 0 and not obs.get("done"):
                 # The sample game quits by itself at the goal, after
                 # which no hash can be read; sample it along the way

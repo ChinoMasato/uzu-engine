@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 36,
+  "cli": 38,
   "command": 72,
-  "mcp": 87,
+  "mcp": 89,
   "preset": 7,
-  "script": 56,
+  "script": 57,
   "class": 16,
-  "total": 274
+  "total": 279
  },
  "entries": [
   {
@@ -443,6 +443,32 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py spec-registry <project> register-image|bind-scene|map-element|remove-element|get|list|validate [options]"
+  },
+  {
+   "name": "step-record",
+   "kind": "cli",
+   "description": "fixed-step recording (uzu-step-record/1, B-319): per-frame inputs + state hashes in a tamper-evident hash chain",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py step-record <project> --replay <replay.json> [--seed N] [--out <record.json>]"
+  },
+  {
+   "name": "step-verify",
+   "kind": "cli",
+   "description": "verify a step record: recompute its chain, then replay live and report the first diverging frame",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py step-verify <project> --record <record.json>"
   },
   {
    "name": "texture-route",
@@ -3053,6 +3079,42 @@
    }
   },
   {
+   "name": "step_record",
+   "kind": "mcp",
+   "description": "Fixed-step recording (uzu-step-record/1, B-319): play a replay file at the fixed 60 fps, storing every frame's inputs and B-307 state hash in a sha256 hash chain (tamper-evident verification record). With out, the full record is written to that file and the reply carries a truncated copy.",
+   "tags": [
+    "mcp",
+    "record",
+    "step",
+    "step-record"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "step-record",
+    "command": ""
+   }
+  },
+  {
+   "name": "step_verify",
+   "kind": "mcp",
+   "description": "Verify a B-319 step record: recompute its hash chain offline (edits are located to the frame), then replay the game live with the recorded seed and inputs and report the first frame whose live chain diverges from the record.",
+   "tags": [
+    "mcp",
+    "step",
+    "step-verify",
+    "verify"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "step-verify",
+    "command": ""
+   }
+  },
+  {
    "name": "ui_build",
    "kind": "mcp",
    "description": "Build a UI screen (HUD, dialogs, menus) from one JSON spec: a Control tree with anchors, containers and a theme (rounded panels, borders, shadows, buttons, bars), and optionally render it over a game scene. See ai_loop/look_samples/specs/hud.json for an example and ai_loop/ui_tool.gd for every key; mistakes come back as a list that names where they are.",
@@ -3757,6 +3819,18 @@
     "script"
    ],
    "source": "ai_loop/spec_set.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "step_record",
+   "kind": "script",
+   "description": "Fixed-step recording with a hash chain (BACKLOG B-319).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/step_record.py",
    "required_capabilities": [],
    "fallback": null
   },
