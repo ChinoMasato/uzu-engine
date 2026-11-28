@@ -329,3 +329,5 @@
 - 2026-11-29 B-317 簡易チェック画面と数値ダンプを統合。ai_loop/check_view.py（uzu-check-view/1）＋uzu.py check-view／MCP check_view を追加。build spec からエンジン無しで、要素ごとの画面bbox・占有率・余白と画面／地面の占有グリッドの数値ダンプと、上面図のチェック描画PNG（当たり判定フレーム・番号ラベル・カメラ視線）を出す。moonpost の spec（29要素）で実走確認、要素欠けは単体テストで数値変化として固定。詳細: iterations/2026-11-29-B-317-lead.md
 
 - 2026-11-29 B-318 ゲーム診断レポートを統合。ai_loop/game_diagnose.py（uzu-game-diagnose/1）＋uzu.py game-diagnose／MCP game_diagnose を追加。固定シード再生×2の決定性チェックと入力なし300フレームのソーク（追補の診断フロー）を実走セクションとし、B-315設計検証・手応え・仕様差分・B-317チェックビュー・UI品質の既存判定を束ねて、文章に全セクションの判定と改善提案を並べる。hikari は overall PASS、moonpost は spec_diff の未一致 glow 4件で WARN を実走確認。詳細: iterations/2026-11-29-B-318-lead.md
+
+- 2026-11-29 B-319 固定ステップ録画を統合。ai_loop/step_record.py（uzu-step-record/1）＋uzu.py step-record／step-verify、MCP step_record／step_verify を追加。固定60fpsでリプレイを再生し、全フレームの入力と状態ハッシュに sha256 の連鎖ハッシュを付けて改竄検出可能な検証記録にする。見本ゲームで録画300フレーム→再現照合 ok、フレーム100の改竄をオフライン鎖チェックで特定。あわせて B-318 のイベント名収集（name→id→type）を修正。詳細: iterations/2026-11-29-B-319-lead.md
