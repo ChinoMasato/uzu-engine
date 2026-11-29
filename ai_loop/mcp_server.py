@@ -197,6 +197,16 @@ TOOLS = {
         },
         ["source"],
     ),
+    "camera_check": (
+        "camera-check",
+        "",
+        "Camera work check over a recorded camera trajectory (uzu-camera-check/1, B-1806), standard library only: framing (target NDC position and screen occupancy), penetration of the camera into declared AABB colliders and occlusion of the target by them, excessive rotation speed and high-frequency shake from the forward-vector series, and target-loss intervals (target behind the camera or outside the frustum margin). Input is a trajectory JSON with fps/fov/aspect, per-frame camera position/forward and target position, and optional colliders. Returns findings per category and a pass/warn/fail verdict.",
+        {
+            "source": _str("Path to the camera trajectory JSON"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["source"],
+    ),
     "music_generate": (
         "music-gen",
         "",
