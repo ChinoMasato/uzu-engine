@@ -204,4 +204,4 @@
 | B-1810 ボーン・リグ妥当性チェック | リード | agent/b-1810-lead | ai_loop/rig_check.py・ai_loop/uzu.py・ai_loop/mcp_server.py | 反映済み | 2026-11-29 |
 | B-1803 音の知覚寄りチェック（audio-percept） | Muse (sub) | agent/b-1803-audio | ai_loop/audio_percept.py（新規）, ai_loop/tests/test_audio_percept.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
 | B-1802 画面の知覚品質チェック（visual-check） | Muse (sub) | agent/b-1802-visual | ai_loop/visual_check.py（新規）, ai_loop/tests/test_visual_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
-| B-1809 カメラ構図チェック（composition-check） | Muse (sub) | agent/b-1809-composition | ai_loop/composition_check.py（新規）, ai_loop/tests/test_composition_check.py（新規）, ai_loop/iterations/ | 作業中 | 2026-11-29 |
+| B-1809 カメラ構図チェック（composition-check） | Muse (sub) | agent/b-1809-composition | ai_loop/composition_check.py（新規）, ai_loop/tests/test_composition_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
