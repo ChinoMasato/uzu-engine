@@ -187,6 +187,16 @@ TOOLS = {
         },
         ["source"],
     ),
+    "composition_check": (
+        "composition-check",
+        "",
+        "Camera composition check over an existing screenshot (uzu-composition-check/1, B-1809), standard library only, no extra rendering: per-item scores for rule-of-thirds placement, subject occupancy, headroom/lookroom, camera tilt (from the declared roll), unintended edge cuts, left/right luminance balance, and subject separation (90th-percentile luminance inside the subject bbox vs its local surround ring). Input is a spec JSON declaring the image, the subject center/bbox in normalized coordinates, and optionally roll_deg and look_dir. Returns item scores and a pass/warn/fail verdict; also runs inside game_diagnose when a project carries composition_spec.json.",
+        {
+            "source": _str("Path to the composition spec JSON"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["source"],
+    ),
     "music_generate": (
         "music-gen",
         "",

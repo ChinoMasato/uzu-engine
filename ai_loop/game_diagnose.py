@@ -255,6 +255,39 @@ def ui_quality_section(project):
                     "ui-quality verdict: %s" % ("ok" if ok else "not ok"))
 
 
+def composition_section(project):
+    """Camera composition (B-1809): runs only when the project carries
+    a composition_spec.json (an existing screenshot plus a declared
+    subject), reusing that frame -- no extra rendering."""
+    spec_path = os.path.join(project, "composition_spec.json")
+    if not os.path.exists(spec_path):
+        return _section("composition", "not_run",
+                        "no composition_spec.json in the project; "
+                        "the check runs as `uzu.py composition-check`")
+    import composition_check
+    try:
+        spec = composition_check.load_spec(spec_path)
+        if not os.path.isabs(spec["image"]):
+            spec["image"] = os.path.join(project, spec["image"])
+        report = composition_check.check_spec(spec)
+    except composition_check.CompositionError as e:
+        return _section("composition", "warn",
+                        "composition spec unusable: %s" % e)
+    findings = []
+    for name, item in (report.get("checks") or {}).items():
+        if item.get("level") in ("warn", "fail"):
+            findings.append(_finding(
+                "medium" if item["level"] == "fail" else "low",
+                "composition %s: score %s (%s)" % (name, item.get("score"), item["level"]),
+                "review the framing for this item; `uzu.py composition-check` "
+                "reports every item's score"))
+    return _section("composition", report["verdict"],
+                    "composition verdict: %s (mean score %s, image %s)"
+                    % (report["verdict"],
+                       (report.get("summary") or {}).get("mean_score"),
+                       report.get("image")), findings)
+
+
 # ------------------------------------------------------------------ assembly
 
 def diagnose(project, seed=7, skip_live=False):
@@ -268,7 +301,8 @@ def diagnose(project, seed=7, skip_live=False):
         sections = [determinism_section(seed), soak_section(project),
                     design_section(project, seed)]
     sections += [feel_section(project), spec_diff_section(project),
-                 check_view_section(project), ui_quality_section(project)]
+                 check_view_section(project), ui_quality_section(project),
+                 composition_section(project)]
     worst = max((s["status"] for s in sections), key=lambda s: _STATUS_ORDER[s])
     overall = worst if worst != "not_run" else "pass"
     return {"format": FORMAT, "project": project,

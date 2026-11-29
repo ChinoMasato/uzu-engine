@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 42,
+  "cli": 43,
   "command": 72,
-  "mcp": 93,
+  "mcp": 94,
   "preset": 7,
-  "script": 61,
+  "script": 62,
   "class": 16,
-  "total": 291
+  "total": 294
  },
  "entries": [
   {
@@ -155,6 +155,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py collision-check <project> --scene res://x.tscn [--start x,z ...] [--cell 0.5] [--step 0.25] [--char-width 0.7] [--body-height 1.8] [--out report.json] [--heatmap map.png]"
+  },
+  {
+   "name": "composition-check",
+   "kind": "cli",
+   "description": "camera composition check (uzu-composition-check/1, B-1809): rule of thirds, occupancy, head/look room, tilt, edge cuts, left/right balance and subject separation over an existing screenshot",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py composition-check <spec.json> [--out <report.json>]"
   },
   {
    "name": "debug-capture",
@@ -1872,6 +1885,24 @@
    "maps_to": {
     "tool": "collision-check",
     "command": null
+   }
+  },
+  {
+   "name": "composition_check",
+   "kind": "mcp",
+   "description": "Camera composition check over an existing screenshot (uzu-composition-check/1, B-1809), standard library only, no extra rendering: per-item scores for rule-of-thirds placement, subject occupancy, headroom/lookroom, camera tilt (from the declared roll), unintended edge cuts, left/right luminance balance, and subject separation (90th-percentile luminance inside the subject bbox vs its local surround ring). Input is a spec JSON declaring the image, the subject center/bbox in normalized coordinates, and optionally roll_deg and look_dir. Returns item scores and a pass/warn/fail verdict; also runs inside game_diagnose when a project carries composition_spec.json.",
+   "tags": [
+    "check",
+    "composition",
+    "composition-check",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "composition-check",
+    "command": ""
    }
   },
   {
@@ -3593,6 +3624,18 @@
     "script"
    ],
    "source": "ai_loop/collision_tool.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "composition_check",
+   "kind": "script",
+   "description": "Camera composition checks on an existing screenshot (BACKLOG B-1809).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/composition_check.py",
    "required_capabilities": [],
    "fallback": null
   },
