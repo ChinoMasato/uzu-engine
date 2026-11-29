@@ -73,6 +73,10 @@ or through ai_loop\\windows\\uzu.bat.
   uzu.py rig-check <model.glb> [--template auto|horse|humanoid|none] [--max-influences N] [--out <report.json>]
                   bone/rig sanity check (uzu-rig-check/1, B-1810): hierarchy, weight sums,
                   dominant weights on far bones, joint placement, symmetry, skinning stress
+  uzu.py motion-check <model.glb> [--anim <name>] [--fps N] [--feet a,b] [--ground Y] [--out <report.json>]
+                  animation quality check (uzu-motion-check/1, B-1801): joint jerk outliers,
+                  foot skating (deviation from the foot's contact reference velocity),
+                  loop seam gaps, ground penetration
   uzu.py music-gen <project> [--preset NAME] [--seed N] [--bars N] [--all] [--out <dir>]
   uzu.py debug-capture <project> <sequence.json> [--out <dir>] [--every N] [--log <play.jsonl>] [--seed N]
                   generate procedural BGM WAVs (uzu-music/1, B-1110)
@@ -1475,6 +1479,42 @@ def rig_check_cmd(project, args):
             out_path=opt(args, "out"))
     except (OSError, ValueError, KeyError) as e:
         raise ToolError(str(e), command="rig-check")
+
+
+def motion_check_cmd(project, args):
+    """Animation quality check (B-1801, see ai_loop/motion_check.py).
+    The model path comes from the positional slot (CLI) or --model
+    (MCP): [--anim <name>] [--fps N] [--feet a,b] [--ground Y]
+    [--out <report.json>]. Pure Python: no engine run."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import motion_check
+    import pathutil
+
+    model_arg = opt(args, "model") or project
+    if not model_arg:
+        raise ToolError("motion-check needs a model path", command="motion-check")
+    try:
+        model_path = model_arg
+        if not os.path.exists(model_path):
+            model_path = pathutil.resolve_input_path(".", model_arg)["path"]
+        feet_arg = opt(args, "feet")
+        feet_names = ([s.strip() for s in feet_arg.split(",") if s.strip()]
+                      if feet_arg else None)
+        ground_arg = opt(args, "ground") or None
+        report = motion_check.check_glb(
+            model_path,
+            anim_name=opt(args, "anim") or None,
+            fps=float(opt(args, "fps") or motion_check.DEFAULT_FPS),
+            feet_names=feet_names,
+            ground=None if ground_arg is None else float(ground_arg))
+        out_path = opt(args, "out")
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(report, f, ensure_ascii=False, indent=1)
+        return report
+    except (OSError, ValueError, KeyError) as e:
+        raise ToolError(str(e), command="motion-check")
 
 
 def music_gen_cmd(project, args):
@@ -3050,15 +3090,15 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check") or not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
-    if tool not in ("play-log", "rig-check") and not os.path.exists(os.path.join(project, "project.godot")):
+    if tool not in ("play-log", "rig-check", "motion-check") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))
