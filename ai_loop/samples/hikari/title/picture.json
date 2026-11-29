@@ -4,12 +4,12 @@
 	"fov": 38,
 	"normal": "res://title/normal.png",
 	"lights": [
-		{ "at": [402, 213], "color": "#ffb45e", "energy": 2.2, "flicker": 1.0 },
-		{ "at": [65, 148], "color": "#ffbe5c", "energy": 1.0, "flicker": 0.4 },
-		{ "at": [392, 142], "color": "#ffbe5c", "energy": 1.0, "flicker": 0.4 }
+		{ "at": [787, 372], "color": "#ffb45e", "energy": 2.2, "flicker": 1.0 },
+		{ "at": [194, 365], "color": "#ffbe5c", "energy": 1.0, "flicker": 0.4 },
+		{ "at": [407, 379], "color": "#ffbe5c", "energy": 1.0, "flicker": 0.4 }
 	],
 	"effects": {
-		"embers": { "from": [[402, 213]], "amount": 36 },
+		"embers": { "from": [[787, 372]], "amount": 36 },
 		"fog": { "density": 0.25, "layers": [12, 30], "amount": 0.3, "top": 0.1 },
 		"clouds": { "amount": 0.4, "speed": 0.6, "direction": [1, 0] }
 	},

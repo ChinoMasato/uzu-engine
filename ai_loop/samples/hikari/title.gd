@@ -18,6 +18,40 @@ var _loading_label: Label
 var _loading := false
 var _audio: UZUGameAudio # B-1704: title click through the Phase 17 helper.
 
+# Logo treatment for the title text (owner, 2026-11-29: the plain Label
+# styling read as cheap against the new key art). Pale warm gold with a
+# dark outline and a soft drop shadow, matching the approved mock; the
+# subtitle and hint stay quieter so the title carries the screen.
+const TITLE_GOLD := Color(0.98, 0.87, 0.58)
+const TITLE_OUTLINE := Color(0.09, 0.06, 0.02, 0.95)
+const SUBTITLE_COLOR := Color(0.93, 0.90, 0.83)
+const HINT_COLOR := Color(0.96, 0.94, 0.89)
+
+func _style_logo_label(l: Label, color: Color, outline_size: int) -> void:
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", TITLE_OUTLINE)
+	l.add_theme_constant_override("outline_size", outline_size)
+	l.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.01, 0.85))
+	l.add_theme_constant_override("shadow_offset_x", 2)
+	l.add_theme_constant_override("shadow_offset_y", 3)
+
+func _style_title_overlay(ui: Control) -> void:
+	# The generated overlay (ui/title_ui.json) is, in order: the title
+	# plaque's VBox (title, subtitle) and the Hint plaque's label.
+	var plaque := ui.get_node_or_null("TitlePlaque")
+	if plaque:
+		var labels: Array[Label] = []
+		for c in plaque.find_children("*", "Label", true, false):
+			labels.append(c as Label)
+		if labels.size() >= 1:
+			_style_logo_label(labels[0], TITLE_GOLD, 10)
+		if labels.size() >= 2:
+			_style_logo_label(labels[1], SUBTITLE_COLOR, 5)
+	var hint := ui.get_node_or_null("Hint")
+	if hint:
+		for c in hint.find_children("*", "Label", true, false):
+			_style_logo_label(c as Label, HINT_COLOR, 5)
+
 func _ready() -> void:
 	InputSetup.setup()
 	_audio = UZUGameAudio.new()
@@ -28,7 +62,9 @@ func _ready() -> void:
 	# shaders do not run (seen on iOS Safari).
 	var flat := Sprite3D.new()
 	flat.texture = load("res://title/art.png")
-	flat.pixel_size = 0.0354
+	# Same world width as the old 480px art (480 * 0.0354) at the new
+	# 960px width, so the fallback frames the relief identically.
+	flat.pixel_size = 0.0177
 	flat.position = Vector3(0, 0, -0.6)
 	add_child(flat)
 	var layer := CanvasLayer.new()
@@ -43,6 +79,7 @@ func _ready() -> void:
 		for c in ui.find_children("*", "Control", true, false):
 			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_hint = ui.get_node_or_null("Hint") as Control
+		_style_title_overlay(ui)
 	else:
 		# The generated scene is committed next to its spec; this is only a
 		# guard so the title never comes up blank.
@@ -50,6 +87,7 @@ func _ready() -> void:
 		title.text = "灯りの欠片"
 		title.add_theme_font_override("font", FONT)
 		title.add_theme_font_size_override("font_size", 64)
+		_style_logo_label(title, TITLE_GOLD, 10)
 		title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		title.position = Vector2(-160, 90)
 		title.size = Vector2(320, 80)
