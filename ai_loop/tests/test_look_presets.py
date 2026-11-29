@@ -28,6 +28,15 @@ class PresetTest(unittest.TestCase):
             self.assertIn(effect, preset["extensions"])
         self.assertIn("Compatibility", str(preset["renderer_notes"]))
 
+    def test_kuwahara_gate_declaration(self):
+        preset = look_presets.get_preset("kuwahara")
+        values = preset["values"]
+        self.assertEqual(values["renderer"], "forward_plus")
+        self.assertGreater(values["radius"], 0)
+        # The B-1904 budget guide: 2 ms at 1080p on an RTX 4050.
+        self.assertEqual(values["budget_ms_at_1080p"], 2.0)
+        self.assertIn("Forward+", str(preset["renderer_notes"]))
+
     def test_unknown_preset_raises(self):
         with self.assertRaises(look_presets.LookPresetError):
             look_presets.get_preset("nope")

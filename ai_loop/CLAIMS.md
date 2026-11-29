@@ -217,3 +217,4 @@
 | B-1901 レトロアニメ・ルックプリセット | リード | agent/b-1901-anime | ai_loop/look_presets.py（anime 宣言）, ai_loop/look_tool.gd（anime コマンド＋TOON_SHADER）, ai_loop/samples/anime_demo/（新規） | 反映済み | 2026-11-30 |
 | B-1902 ステップモーション＋セル揺れ | リード | agent/b-1902-stepped | ai_loop/samples/stepped_demo/（stepped_motion.gd、wobble_driver.gd、見本、verify）, ai_loop/look_tool.gd（--stepped） | 反映済み | 2026-11-30 |
 | B-1903 フィルム仕上げ拡張 | リード | agent/b-1903-filmfx | ai_loop/look_tool.gd（film 拡張フラグ）, ai_loop/samples/film_demo/verify_filmfx.py（新規） | 反映済み | 2026-11-30 |
+| B-1904 桑原フィルター試作 | リード | agent/b-1904-kuwahara | ai_loop/kuwahara_effect.gd（新規）, ai_loop/look_tool.gd（kuwahara コマンド・非公開）, ai_loop/samples/kuwahara_demo/（新規） | 試作済み（実測ゲート待ち） | 2026-11-30 |
