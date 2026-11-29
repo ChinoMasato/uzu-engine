@@ -207,3 +207,4 @@
 | B-1802 画面の知覚品質チェック（visual-check） | Muse (sub) | agent/b-1802-visual | ai_loop/visual_check.py（新規）, ai_loop/tests/test_visual_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
 | B-1809 カメラ構図チェック（composition-check） | Muse (sub) | agent/b-1809-composition | ai_loop/composition_check.py（新規）, ai_loop/tests/test_composition_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
 | B-1806 カメラワーク・チェック（camera-check） | Muse (sub) | agent/b-1806-camera | ai_loop/camera_check.py（新規）, ai_loop/tests/test_camera_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
+| B-1804 素材レシピと外部AIツール・ルーティング（asset-recipe） | Muse (lead) | agent/b-1804-recipe | ai_loop/asset_recipe.py（新規）, ai_loop/tests/test_asset_recipe.py（新規）, ai_loop/iterations/ | 作業中 | 2026-11-30 |
