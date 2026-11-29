@@ -717,7 +717,7 @@ def build_report(probe, theme_name, images, region=None, texture_images=None, te
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="U.ZU Engine UI quality gate (B-1310)")
+    ap = argparse.ArgumentParser(description="U.ZU Game Engine UI quality gate (B-1310)")
     ap.add_argument("--probe", help="probe JSON from ai_loop/ui_quality_probe.gd")
     ap.add_argument("--engine", help="engine binary; runs the probe when --probe is absent")
     ap.add_argument("--theme", default="wafu", help="theme to score (default wafu; 'default' = create_theme)")

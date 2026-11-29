@@ -1,4 +1,4 @@
-# U.ZU Engine verification (BACKLOG B-107): the editor build with tests and the full
+# U.ZU Game Engine verification (BACKLOG B-107): the editor build with tests and the full
 # unit test suite on every push to the working branches, plus the agent tool self-tests.
 # Only this workflow is meant to run on the fork. The upstream workflows ("🔗 GHA",
 # runner.yml) stay off: set the repository variable DISABLE_GODOT_CI to true (their

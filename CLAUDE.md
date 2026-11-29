@@ -1,4 +1,4 @@
-# CLAUDE.md — U.ZU Engine
+# CLAUDE.md — U.ZU Game Engine
 
 @AGENTS.md
 
