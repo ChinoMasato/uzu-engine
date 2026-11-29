@@ -19,7 +19,8 @@ extends SceneTree
 ##   particles --scene res://main.tscn --kind dust|fireflies|snow|embers [--position x,y,z] [--extents x,y,z]   sparkle particles (B-718)
 ##   godrays  --scene res://main.tscn --position x,y,z [--width 3] [--length 8]   fake god rays along the sun's light (B-719)
 ##   palette  --scene res://main.tscn [--levels 6] [--strength 1] [--scale 1]   palette quantization with ordered dithering (B-721)
-##   anime    --scene res://main.tscn --cell Hero* [--paint Ground,House*] [--blob-radius 0]
+##   anime    --scene res://main.tscn --cell Hero* [--paint Ground,House*] [--blob-radius 0] [--stepped 24]
+##            (--stepped records the B-1902 stage as uzu_step_fps metadata on the cel nodes)
 ##            the retro-anime look preset (B-1901): cel nodes get a 3-step toon shader (base colour from the
 ##            node's material or cel_base/cel_shadow/cel_highlight metadata), an outline, no computed shadow
 ##            and a blob shadow; paint nodes get fixed (unshaded) lighting. Values declared in look_presets.py.
@@ -383,6 +384,9 @@ func _run(args: PackedStringArray) -> Dictionary:
 					var decal := UZULook.add_blob_shadow(gi, radius)
 					if decal != null:
 						decal.cull_mask &= ~(1 << 9)
+					var stepped := _option(args, "stepped")
+					if not stepped.is_empty():
+						gi.set_meta("uzu_step_fps", stepped.to_float())
 					cel_names.append(str(root.get_path_to(gi)))
 					continue
 				var is_paint := false
