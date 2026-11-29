@@ -69,7 +69,58 @@ FILM_EXTENSIONS = {
     },
 }
 
+# The retro-anime look (B-1901): the cel/paint split from the
+# Orbitales research. Moving things ("cel") get a 3-step toon
+# shading from three declared colours per asset, an outline, no
+# computed shadow casting (a blob shadow grounds them instead);
+# backgrounds ("paint") get fixed lighting -- unshaded, modulated
+# by their texture -- because the painted backdrop must not react
+# to the scene lights. Stepped motion defaults live here too;
+# B-1902 wires them.
+ANIME = {
+    "cel": {
+        # NdotL thresholds splitting base / shadow / highlight.
+        "shadow_threshold": 0.35,
+        "highlight_threshold": 0.75,
+        # The shadow / highlight tints multiply the asset's own
+        # base colour (per-asset 3-colour declarations override
+        # these through node metadata, see look_tool.gd).
+        "shadow_tint": [0.55, 0.58, 0.75],
+        "highlight_tint": [1.15, 1.12, 1.05],
+        "outline_width": 0.55,
+        "outline_color": [0.08, 0.07, 0.1],
+        "cast_shadow": False,
+        "blob_shadow_radius": 0.0,  # 0 = derive from the node AABB
+        "layer": 10,
+    },
+    "paint": {
+        "shading": "unshaded",
+        "modulate": [1.0, 0.98, 0.94],
+    },
+    "stepped_motion": {
+        "character_fps": 24,
+        "prop_fps": 12,
+        "vfx_fps": 6,
+    },
+}
+
 PRESETS = {
+    "anime": {
+        "title": "Retro-anime look (cel/paint split)",
+        "values": ANIME,
+        "extensions": {},
+        "renderer_notes": {
+            "cel": "Spatial toon shader; all renderers, "
+                   "Compatibility included.",
+            "paint": "Unshaded standard material; all renderers.",
+            "shadows": "Cel nodes cast no computed shadow "
+                       "(cast_shadow off); a blob shadow Decal "
+                       "grounds them, with the cel layer masked "
+                       "out of the Decal (the B-725 lesson).",
+            "stepped_motion": "Declared here; the mechanism is "
+                              "B-1902.",
+        },
+    },
     "film": {
         "title": "Film finish (glow + vignette + grain)",
         "values": FILM,

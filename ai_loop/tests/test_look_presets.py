@@ -49,6 +49,24 @@ class PresetTest(unittest.TestCase):
         for effect in values["extensions"].values():
             self.assertFalse(effect["enabled"])
 
+    def test_anime_preset_shape(self):
+        preset = look_presets.get_preset("anime")
+        cel = preset["values"]["cel"]
+        # The cel/paint contract (B-1901): 3-step shading from
+        # declared tints, no computed shadows on cel side, blob
+        # grounding, fixed (unshaded) paint side.
+        self.assertLess(cel["shadow_threshold"],
+                        cel["highlight_threshold"])
+        self.assertFalse(cel["cast_shadow"])
+        self.assertEqual(len(cel["shadow_tint"]), 3)
+        self.assertEqual(len(cel["highlight_tint"]), 3)
+        self.assertEqual(preset["values"]["paint"]["shading"],
+                         "unshaded")
+        steps = preset["values"]["stepped_motion"]
+        self.assertEqual((steps["character_fps"], steps["prop_fps"],
+                          steps["vfx_fps"]), (24, 12, 6))
+        self.assertIn("Compatibility", str(preset["renderer_notes"]))
+
 
 if __name__ == "__main__":
     unittest.main()

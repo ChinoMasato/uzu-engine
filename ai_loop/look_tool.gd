@@ -19,6 +19,10 @@ extends SceneTree
 ##   particles --scene res://main.tscn --kind dust|fireflies|snow|embers [--position x,y,z] [--extents x,y,z]   sparkle particles (B-718)
 ##   godrays  --scene res://main.tscn --position x,y,z [--width 3] [--length 8]   fake god rays along the sun's light (B-719)
 ##   palette  --scene res://main.tscn [--levels 6] [--strength 1] [--scale 1]   palette quantization with ordered dithering (B-721)
+##   anime    --scene res://main.tscn --cell Hero* [--paint Ground,House*] [--blob-radius 0]
+##            the retro-anime look preset (B-1901): cel nodes get a 3-step toon shader (base colour from the
+##            node's material or cel_base/cel_shadow/cel_highlight metadata), an outline, no computed shadow
+##            and a blob shadow; paint nodes get fixed (unshaded) lighting. Values declared in look_presets.py.
 ##   film     --scene res://main.tscn [--glow 0.8] [--grain 0.25] [--vignette 0.3] [--levels 0] [--contrast 0.08]
 ##            the film finish preset (B-1603): environment glow + an animated grain / vignette / colour-depth
 ##            canvas post chain ("UZUFilmPost"). Values are the fighter measurements declared in look_presets.py.
@@ -126,6 +130,71 @@ void fragment() {
 """
 
 
+# The cel toon shader (B-1901). Three-step shading in light():
+# the NdotL*attenuation level falls into the shadow band, the
+# base band or the highlight band, each tinting the asset's own
+# base colour (the per-asset 3-colour declaration arrives as the
+# shadow/highlight tint uniforms). The outline is a fresnel rim
+# folded into the albedo. Wobble uniforms are declared with
+# amount 0; B-1902 wires them.
+const TOON_SHADER := """
+shader_type spatial;
+render_mode specular_disabled;
+uniform vec3 base_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 shadow_tint : source_color = vec3(0.55, 0.58, 0.75);
+uniform vec3 highlight_tint : source_color = vec3(1.15, 1.12, 1.05);
+uniform float shadow_threshold : hint_range(0.0, 1.0) = 0.35;
+uniform float highlight_threshold : hint_range(0.0, 1.0) = 0.75;
+uniform float outline_width : hint_range(0.0, 1.0) = 0.55;
+uniform vec3 outline_color : source_color = vec3(0.08, 0.07, 0.1);
+uniform float wobble_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float wobble_phase = 0.0;
+
+varying float rim_factor;
+varying vec3 world_vertex;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+void vertex() {
+	world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	ALBEDO = base_color;
+	ROUGHNESS = 1.0;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	rim_factor = rim;
+	if (rim > 1.0 - outline_width * 0.45) {
+		ALBEDO = outline_color;
+	}
+}
+
+void light() {
+	float level = clamp(dot(NORMAL, LIGHT), -1.0, 1.0) * ATTENUATION;
+	if (wobble_amount > 0.0) {
+		level += (hash12(floor(world_vertex.xz * 14.0)
+			+ floor(world_vertex.yy * 14.0)
+			+ wobble_phase) - 0.5) * wobble_amount * 0.35;
+	}
+	vec3 tint = vec3(1.0);
+	float intensity = 0.85;
+	if (level < shadow_threshold) {
+		tint = shadow_tint;
+		intensity = 0.55;
+	} else if (level > highlight_threshold) {
+		tint = highlight_tint;
+		intensity = 1.0;
+	}
+	DIFFUSE_LIGHT += ALBEDO * tint * LIGHT_COLOR * intensity;
+	SPECULAR_LIGHT += vec3(0.0);
+}
+"""
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var result := _run(args)
@@ -173,7 +242,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -270,6 +339,68 @@ func _run(args: PackedStringArray) -> Dictionary:
 			effects.append(palette)
 			env.compositor.compositor_effects = effects
 			done = {"levels": palette.levels, "dither_strength": palette.dither_strength, "dither_scale": palette.dither_scale, "effects": effects.size()}
+		"anime":
+			var cel_patterns := _option(args, "cell").split(",", false)
+			var paint_patterns := _option(args, "paint").split(",", false)
+			if cel_patterns.is_empty() and paint_patterns.is_empty():
+				root.free()
+				return _error("anime needs --cell and/or --paint node name patterns (e.g. --cell Hero* --paint Ground,House*)")
+			var cel_names := []
+			var paint_names := []
+			var geos := root.find_children("*", "GeometryInstance3D", true, false)
+			for g in geos:
+				var gi := g as GeometryInstance3D
+				var is_cel := false
+				for p in cel_patterns:
+					if gi.name.match(p.strip_edges()):
+						is_cel = true
+				if is_cel:
+					var base := Color(1, 1, 1)
+					var existing := gi.material_override as StandardMaterial3D
+					if existing == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+						existing = (gi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+					if existing != null:
+						base = existing.albedo_color
+					if gi.has_meta("cel_base"):
+						base = gi.get_meta("cel_base")
+					var mat := ShaderMaterial.new()
+					var shader := Shader.new()
+					shader.code = TOON_SHADER
+					mat.shader = shader
+					mat.set_shader_parameter("base_color", base)
+					mat.set_shader_parameter("shadow_tint", gi.get_meta("cel_shadow") if gi.has_meta("cel_shadow") else Color(0.55, 0.58, 0.75))
+					mat.set_shader_parameter("highlight_tint", gi.get_meta("cel_highlight") if gi.has_meta("cel_highlight") else Color(1.15, 1.12, 1.05))
+					mat.set_shader_parameter("shadow_threshold", _option(args, "shadow-threshold", "0.35").to_float())
+					mat.set_shader_parameter("highlight_threshold", _option(args, "highlight-threshold", "0.75").to_float())
+					mat.set_shader_parameter("outline_width", _option(args, "outline", "0.55").to_float())
+					gi.material_override = mat
+					gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					gi.layers |= (1 << 9)
+					var radius := _option(args, "blob-radius", "0").to_float()
+					if radius <= 0.0:
+						var aabb := gi.get_aabb()
+						radius = clampf(maxf(aabb.size.x, aabb.size.z) * 0.4, 0.2, 3.0)
+					var decal := UZULook.add_blob_shadow(gi, radius)
+					if decal != null:
+						decal.cull_mask &= ~(1 << 9)
+					cel_names.append(str(root.get_path_to(gi)))
+					continue
+				var is_paint := false
+				for p in paint_patterns:
+					if gi.name.match(p.strip_edges()):
+						is_paint = true
+				if is_paint:
+					var pmat := StandardMaterial3D.new()
+					pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					var pexisting := gi.material_override as StandardMaterial3D
+					if pexisting == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+						pexisting = (gi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+					if pexisting != null:
+						pmat.albedo_color = Color(pexisting.albedo_color.r * 1.0, pexisting.albedo_color.g * 0.98, pexisting.albedo_color.b * 0.94, pexisting.albedo_color.a)
+						pmat.albedo_texture = pexisting.albedo_texture
+					gi.material_override = pmat
+					paint_names.append(str(root.get_path_to(gi)))
+			done = {"cel": cel_names, "paint": paint_names, "renderer_notes": "cel: spatial toon shader (all renderers); paint: unshaded fixed lighting (all renderers); cel nodes cast no computed shadow, blob shadow Decal grounds them with the cel layer masked out"}
 		"film":
 			var envs := root.find_children("*", "WorldEnvironment", true, false)
 			if envs.is_empty():
