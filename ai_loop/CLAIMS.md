@@ -214,4 +214,4 @@
 | B-1807 ワンショット・シネマティックカメラ（cine-camera） | Muse (sub) | agent/b-1807-cine | ai_loop/cine_camera.py（新規）, ai_loop/cine_templates.json（新規）, ai_loop/tests/test_cine_camera.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
 | B-1812 シネカメラ地形回避 | リード | agent/b-1812-avoid | ai_loop/cine_camera.py（avoid_collisions） | 反映済み | 2026-11-30 |
 | B-1603 仕上げルックプリセット（film） | リード | agent/b-1603-film | ai_loop/look_presets.py（新規）, ai_loop/look_tool.gd（film コマンド）, ai_loop/samples/film_demo/（新規） | 反映済み | 2026-11-30 |
-| B-1901 レトロアニメ・ルックプリセット | リード | agent/b-1901-anime | ai_loop/look_presets.py（anime 宣言）, ai_loop/look_tool.gd（anime コマンド＋TOON_SHADER）, ai_loop/samples/anime_demo/（新規） | 作業中 | 2026-11-30 |
+| B-1901 レトロアニメ・ルックプリセット | リード | agent/b-1901-anime | ai_loop/look_presets.py（anime 宣言）, ai_loop/look_tool.gd（anime コマンド＋TOON_SHADER）, ai_loop/samples/anime_demo/（新規） | 反映済み | 2026-11-30 |
