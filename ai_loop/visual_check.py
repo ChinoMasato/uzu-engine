@@ -298,9 +298,14 @@ def check_flicker(stats_list, excludes=None):
     last extreme (hysteresis peak counting). Drift does neither, and
     a one-off scene cut -- whose detrended residual steps once and
     then only wiggles with rendering noise far below the hysteresis
-    band -- does not count either (verified on a real title-to-game
+    band -- does not count either (verified on a real boot-to-title
     capture: a naive slope-sign count fired on the cut, the
-    hysteresis count does not).
+    hysteresis count does not). Sampling caveat: the check judges
+    the sampled stream as given; when frames are sampled sparsely
+    relative to the animation, a slow intentional blink (a title
+    prompt, a pulsing glow) aliases into apparent rapid oscillation
+    and is flagged -- exclude intentional effect regions with the
+    exclude rectangles (the B-1808 handshake) in that case.
     Returns (findings, worst_amplitude)."""
     findings = []
     worst = 0.0
