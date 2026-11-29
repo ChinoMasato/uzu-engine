@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MCP server for U.ZU Engine (BACKLOG B-402): engine and look operations as tools.
+"""MCP server for U.ZU Game Engine (BACKLOG B-402): engine and look operations as tools.
 
 Speaks the Model Context Protocol over stdio (JSON-RPC 2.0, one message per
 line) and runs ai_loop/uzu.py (engine and look) for each tool call, so an

@@ -1,6 +1,6 @@
 # 橋 API の契約（案 v0、B-503, 2026-11-17）— オーナー承認待ち
 
-U.ZU Engine（制作側）と Gogashare（プレイ側）の境界の API。`ai_loop/BRIEFING.md` の「4. 製品構成」（分離）と「5. 場所の思想」にもとづく。
+U.ZU Game Engine（制作側）と Gogashare（プレイ側）の境界の API。`ai_loop/BRIEFING.md` の「4. 製品構成」（分離）と「5. 場所の思想」にもとづく。
 
 **この文書は案。** API の形は設計の判断なので、オーナーの承認があるまで実装しない（COORDINATION の Q9）。
 

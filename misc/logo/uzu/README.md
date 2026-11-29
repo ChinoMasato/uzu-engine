@@ -1,33 +1,52 @@
-# U.ZU Engine identity
+# U.ZU Game Engine identity
+
+**2026-11-29 rename (owner's decision):** the product was renamed from
+"U.ZU Engine" to **U.ZU Game Engine** — bare "uzu engine" collides in search
+with an unrelated AI inference engine whose core crate is literally named
+`uzu-engine`. With the rename, the logo was also replaced: the company
+identity mark (metallic swirl, below) gave way to a product mark of its own.
+
+## Current mark (2026-11-29)
+
+- `mark.svg`: the source. A rounded indigo tile, a cream "U", and a gold dot
+  resting in the bowl of the U — the dot is the light/shard motif of the
+  flagship sample *Shards of Light*, and the "." of "U.ZU".
+- Flat colours only (indigo `#0d1a2e`–`#1d3355`, cream `#f5efe2`, gold
+  `#e8a33d`), so the mark stays legible from 16 px icons to the splash.
+- `splash.svg`: splash composition source (mark + U.ZU + GAME ENGINE).
+  The committed PNGs were composed from `mark.svg` with Pillow
+  (DejaVu Sans Bold wordmark); the SVG mirrors that composition.
+- The About dialog still rotates the `GodotFile.svg` badge once in 2.4 s;
+  the badge is a circle, so the U turns inside a stable outline and lands
+  upright.
+
+## Previous identity (2026-11-17, retained as historical sources)
 
 Based on the official U.ZU company identity, at the owner's request on
 2026-11-17 (Japan time).
 
 ![Motion preview](preview.gif)
 
-## Sources
-
 - Header identity: <https://u-zu.co.jp/assets/uzu-identity.svg>
 - Application icon: <https://u-zu.co.jp/assets/uzu-icon.svg>
 - Original downloaded sources: `official-identity.svg`, `official-icon.svg`.
 - `wordmark-paths.svg`: vector tracing of the wordmark PNG embedded in the
-  official header SVG. Used to remove the embedded-image/mask dependency from
-  engine SVGs. The circular mark's paths and metallic gradient come directly
-  from the official identity.
+  official header SVG.
 
 Existing engine copyright, license, and upstream logo attribution files are
 retained.
 
 ## Engine integration
 
-- `main/app_icon.png`: runtime application/window icon, official icon variant.
+- `main/app_icon.png`: runtime application/window icon, product mark variant.
 - `main/splash.png`, `main/splash_editor.png`: static default engine/editor
-  splash, official header identity plus an outlined ENGINE subtitle.
-- `editor/icons/Logo.svg`, `GodotFile.svg`: separate wordmark and circular mark
-  used by the About dialog. Existing internal icon identifiers are retained.
+  splash, product mark plus the U.ZU GAME ENGINE wordmark.
+- `editor/icons/Logo.svg`, `GodotFile.svg`: separate wordmark and circular
+  badge used by the About dialog. Existing internal icon identifiers are
+  retained.
 - `editor/icons/TitleBarLogo.svg`, `Godot.svg`, `GodotMonochrome.svg`: editor
   title-bar and small icon variants.
-- `editor/icons/DefaultProjectIcon.svg`: the official icon for newly created
+- `editor/icons/DefaultProjectIcon.svg`: the product mark for newly created
   projects. Existing projects' saved/custom icons are not overwritten.
 - `misc/logo/` PNG/SVG files and `misc/dist/html/logo.svg`: distributed artwork.
 
@@ -38,10 +57,15 @@ and do not add startup delays. Game/project settings and compatibility names
 are unchanged.
 
 Windows packaging icons (`platform/windows/godot.ico` and `godot_console.ico`)
-also use the official U.ZU icon. The window class uses the embedded `GODOT_ICON`
+also use the product mark (regenerated 2026-11-29). The window class uses the embedded `GODOT_ICON`
 before the runtime PNG is applied; both assets must therefore be branded.
 The historical resource identifier is retained for compatibility. Existing
 games' custom/project icons are not overwritten.
+
+macOS bundle icons (B-109) also use the product mark — **note: as of the
+2026-11-29 rename the `.icns` files still carry the previous mark**; they
+are regenerated with the script below (needs Playwright/Chromium) and the
+refresh rides along with the B-109 macOS checks:
 
 macOS bundle icons (B-109) also use the official U.ZU icon:
 `misc/dist/macos_template.app/Contents/Resources/icon.icns` (exported games that
