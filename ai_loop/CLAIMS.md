@@ -212,4 +212,4 @@
 | B-1811 漫画演出エンジン側ドライバ | リード | agent/b-1811-driver | ai_loop/samples/manga_demo/（manga_driver.gd、見本、verify_manga.py） | 反映済み | 2026-11-30 |
 | B-1805 アニメーション制作支援（ポーズ・トゥ・ポーズ） | Muse (sub) | agent/b-1805-pose | ai_loop/pose_to_pose.py（新規）, ai_loop/tests/test_pose_to_pose.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
 | B-1807 ワンショット・シネマティックカメラ（cine-camera） | Muse (sub) | agent/b-1807-cine | ai_loop/cine_camera.py（新規）, ai_loop/cine_templates.json（新規）, ai_loop/tests/test_cine_camera.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
-| B-1812 シネカメラ地形回避 | リード | agent/b-1812-avoid | ai_loop/cine_camera.py（avoid_collisions） | 作業中 | 2026-11-30 |
+| B-1812 シネカメラ地形回避 | リード | agent/b-1812-avoid | ai_loop/cine_camera.py（avoid_collisions） | 反映済み | 2026-11-30 |
