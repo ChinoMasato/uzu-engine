@@ -181,6 +181,69 @@ class ZoomTest(unittest.TestCase):
         self.assertLess(dists[-1], dists[0])  # the camera did close in
 
 
+class AvoidanceTest(unittest.TestCase):
+    """B-1812: trajectories corrected against declared colliders."""
+
+    def _pen_occ_counts(self, report):
+        return (len(report["findings"]["penetration"]),
+                len(report["findings"]["occlusion"]))
+
+    def _check(self, traj):
+        with tempfile.NamedTemporaryFile(
+                "w", suffix=".json", delete=False,
+                encoding="utf-8") as fh:
+            json.dump(traj, fh)
+            path = fh.name
+        try:
+            return camera_check.check_file(path)
+        finally:
+            os.unlink(path)
+
+    def test_penetration_is_pushed_out(self):
+        base = cine_camera.generate("full_shot", SUBJECT, RADIUS)
+        cam = base["frames"][0]["camera_pos"]
+        box = [cam[0], cam[1], cam[2], 1.2, 1.2, 1.2]
+        raw = cine_camera.generate("full_shot", SUBJECT, RADIUS)
+        raw["colliders"] = [{"aabb": box}]
+        pen, _ = self._pen_occ_counts(self._check(raw))
+        self.assertGreater(pen, 0)  # sanity: uncorrected would fail
+        fixed = cine_camera.avoid_collisions(raw, [box])
+        report = self._check(fixed)
+        pen, occ = self._pen_occ_counts(report)
+        self.assertEqual(pen, 0)
+        self.assertEqual(occ, 0)
+        # The B-1812 acceptance is zero penetration / occlusion
+        # with the subject kept at the declared position. A box
+        # centred exactly on the camera is adversarial: the pushed
+        # -out camera slides along the grown face and around its
+        # corner, which costs one warn-level rotation frame, so
+        # the verdict is held to "not fail" here (the occlusion
+        # case below does reach a clean pass).
+        self.assertNotEqual(report["verdict"], "fail")
+        # The subject stays at the declared screen position.
+        fr = fixed["frames"][0]
+        proj = camera_check.project(
+            fr["camera_pos"], fr["camera_forward"], fr["camera_up"],
+            fixed["fov_deg"], fixed["aspect"], fr["target_pos"])
+        tpl = cine_camera.get_template("full_shot")
+        ndc = cine_camera.uv_to_ndc(tpl["target_uv"])
+        self.assertAlmostEqual(proj["ndc_x"], ndc[0], delta=0.06)
+        self.assertAlmostEqual(proj["ndc_y"], ndc[1], delta=0.06)
+
+    def test_occluder_is_lifted_over(self):
+        base = cine_camera.generate("orbit", SUBJECT, RADIUS)
+        cam = base["frames"][0]["camera_pos"]
+        mid = [(cam[k] + SUBJECT[k]) / 2.0 for k in range(3)]
+        box = [mid[0], mid[1], mid[2], 1.2, 2.2, 1.2]
+        traj = cine_camera.generate("orbit", SUBJECT, RADIUS,
+                                    colliders=[box])
+        report = self._check(traj)
+        pen, occ = self._pen_occ_counts(report)
+        self.assertEqual(pen, 0)
+        self.assertEqual(occ, 0)
+        self.assertEqual(report["verdict"], "pass")
+
+
 class CliTest(unittest.TestCase):
     def test_cli_list_and_generate(self):
         self.assertEqual(cine_camera.main(["list"]), 0)
