@@ -6,9 +6,9 @@
   "command": 72,
   "mcp": 93,
   "preset": 7,
-  "script": 61,
+  "script": 62,
   "class": 16,
-  "total": 291
+  "total": 292
  },
  "entries": [
   {
@@ -3547,6 +3547,18 @@
     "blender"
    ],
    "fallback": "Without Blender, place a ready-made GLB, or build the building inside the engine instead (uzu.py build from a JSON spec, or UZUWorldGen's built-in houses)."
+  },
+  {
+   "name": "camera_check",
+   "kind": "script",
+   "description": "Camera-work checks on a recorded camera trajectory (BACKLOG B-1806).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/camera_check.py",
+   "required_capabilities": [],
+   "fallback": null
   },
   {
    "name": "catalog",

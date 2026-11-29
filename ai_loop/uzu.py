@@ -1590,6 +1590,32 @@ def visual_check_cmd(project, args):
 
 
 
+def camera_check_cmd(project, args):
+    """Camera work check (B-1806, see ai_loop/camera_check.py). The
+    trajectory JSON comes from the positional slot (CLI) or --source
+    (MCP): [--out <report.json>]. Pure Python: no engine run."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import camera_check
+    import pathutil
+
+    source_arg = opt(args, "source") or project
+    if not source_arg:
+        raise ToolError("camera-check needs a trajectory", command="camera-check")
+    try:
+        source = source_arg
+        if not os.path.exists(source):
+            source = pathutil.resolve_input_path(".", source_arg)["path"]
+        report = camera_check.check_file(source)
+        out_path = opt(args, "out")
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(report, f, ensure_ascii=False, indent=1)
+        return report
+    except (OSError, ValueError, KeyError) as e:
+        raise ToolError(str(e), command="camera-check")
+
+
 def music_gen_cmd(project, args):
     """Generate procedural BGM WAVs (B-1110, see ai_loop/music_gen.py):
     [--preset NAME] [--seed N] [--bars N] [--all] [--out <dir>].
