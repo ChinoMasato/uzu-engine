@@ -21,6 +21,7 @@
 | B-902 画像からの PBR 生成 | Muse (lead) | agent/b-902-muse | scene/resources/uzu_pbr_from_image.{h,cpp}, scene/register_scene_types.cpp, doc/classes/UZUPBRFromImage.xml, tests/scene/test_uzu_pbr_from_image.cpp, ai_loop/prototypes/picture/pbr_engine.gd・picture.py | 完了（Actions green、全テスト 1513 件 pass、ai-native 統合済み） | 2026-11-18 |
 | B-902 追補 ぼかしの縮小を区画の平均に | Muse (lead) | agent/b-902-blurfix-muse | scene/resources/uzu_pbr_from_image.{h,cpp}, tests/scene/test_uzu_pbr_from_image.cpp | 完了（Actions green、ai-native 統合済み） | 2026-11-18 |
 | B-1101 UZUJuice 基盤＋ヒットストップ／スローモーション | Muse (lead) | agent/b-1101-muse | scene/3d/uzu_juice.{h,cpp}, scene/register_scene_types.cpp, doc/classes/UZUJuice.xml, tests/scene/test_uzu_juice.cpp, ai_loop/iterations/ | 完了（2026-11-19 ai-native 統合済み、CI 1528 pass） | 2026-11-19 |
+| B-501 追補 Web書き出し灰色画面の修正（Webテンプレート再ビルド） | Muse (VM subagent) | agent/b-501-webfix-muse | ai_loop/iterations/, ai_loop/CLAIMS.md（エンジン本体コード変更なし） | 確認待ち（Webテンプレート再ビルド＋再書き出し＋ブラウザ実走確認済み、記録のみマージ待ち） | 2026-11-29 |
 | B-004 | Muse (VM) | ai-native（基盤整備のため例外的に直接） | CLAUDE.md, ai_loop/ | マージ済 | 2026-11-17 |
 | B-001 | Claude Code (cloud) | claude/uzu-engine-briefing-rrno7b | ai_loop/LEDGER.md, ai_loop/iterations/ | 確認待ち | 2026-11-17 |
 | B-002 | Claude Code (cloud) | claude/uzu-engine-briefing-rrno7b | ai_loop/measure.sh（新規）, ai_loop/iterations/ | 確認待ち | 2026-11-17 |
