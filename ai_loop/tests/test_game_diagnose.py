@@ -36,7 +36,7 @@ class DiagnoseAssemblyTest(unittest.TestCase):
         names = [s["name"] for s in report["sections"]]
         self.assertEqual(names, ["determinism", "soak", "design", "feel",
                                  "spec_diff", "check_view", "ui_quality",
-                                 "composition"])
+                                 "composition", "anime"])
         self.assertTrue(all(s["status"] == "not_run" for s in report["sections"]))
         self.assertEqual(report["overall"], "pass")
         text = game_diagnose.render_text(report)

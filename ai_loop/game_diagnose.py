@@ -288,6 +288,37 @@ def composition_section(project):
                        report.get("image")), findings)
 
 
+def anime_section(project):
+    """Retro-anime look (B-1905): runs only when the project
+    carries an anime_check_spec.json (existing screenshots plus a
+    state dump), reusing those frames -- no extra rendering."""
+    spec_path = os.path.join(project, "anime_check_spec.json")
+    if not os.path.exists(spec_path):
+        return _section("anime", "not_run",
+                        "no anime_check_spec.json in the project; "
+                        "the check runs as `uzu.py anime-check`")
+    import anime_check
+    try:
+        report = anime_check.check_file(spec_path)
+    except anime_check.AnimeCheckError as e:
+        return _section("anime", "warn",
+                        "anime check spec unusable: %s" % e)
+    findings = []
+    for name, item in (report.get("checks") or {}).items():
+        if item.get("level") in ("warn", "fail"):
+            findings.append(_finding(
+                "medium" if item["level"] == "fail" else "low",
+                "anime %s: %s (%s)" % (name, item.get("detail"), item["level"]),
+                "review the look for this item; `uzu.py anime-check` "
+                "reports every item's score"))
+    return _section("anime", report["verdict"],
+                    "anime verdict: %s (mean score %s, %d of %d items measured)"
+                    % (report["verdict"],
+                       (report.get("summary") or {}).get("mean_score"),
+                       (report.get("summary") or {}).get("measured", 0),
+                       len(report.get("checks") or {})), findings)
+
+
 # ------------------------------------------------------------------ assembly
 
 def diagnose(project, seed=7, skip_live=False):
@@ -302,7 +333,7 @@ def diagnose(project, seed=7, skip_live=False):
                     design_section(project, seed)]
     sections += [feel_section(project), spec_diff_section(project),
                  check_view_section(project), ui_quality_section(project),
-                 composition_section(project)]
+                 composition_section(project), anime_section(project)]
     worst = max((s["status"] for s in sections), key=lambda s: _STATUS_ORDER[s])
     overall = worst if worst != "not_run" else "pass"
     return {"format": FORMAT, "project": project,
