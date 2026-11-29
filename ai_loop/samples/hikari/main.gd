@@ -58,6 +58,12 @@ static func pond_spec() -> Dictionary:
 	return {
 		"size": 32.0, "cell": 1.0, "seed": POND_SEED, "height": 0.7, "roughness": 0.35,
 		"water_level": 0.33, "snow_line": 2.0, "trees": 0.0, "rocks": 0.0, "grass": 0.0,
+		# The pond floor and the water's own colours, chosen so the pond
+		# reads as water: with the generator defaults the floor's warm
+		# sand, darkened by depth, showed through the teal water as a
+		# murky grey-green patch in the middle (owner report, 2026-11-29).
+		# A paler floor and a brighter shallow colour keep it clean.
+		"sand_color": "#e8dab0", "water_shallow": "#5fb9c9", "water_deep": "#1a4a66",
 		"name": "Pond", "position": [POND_POS.x, POND_POS.y, POND_POS.z],
 	}
 
@@ -114,11 +120,19 @@ var clear_text: Label
 var touch_controls: TouchControls # Only on touch devices (B-1004).
 
 # Time-of-day stages, indexed by shards collected (0..3).
+# The sun's elevation stays at 26 degrees or more at every stage: the old
+# dusk/night elevations (14 / 10 degrees) stretched every shadow three to
+# five times longer than the caster is tall, so the rows of street trees
+# and the shrine pillars smeared into parallel bands across the whole
+# village (owner report, 2026-11-29; measured: the band pattern follows
+# the sun and vanishes with those casters off). The azimuth keeps
+# travelling west and the colours keep cooling, so the day still visibly
+# ends — the moon simply hangs higher than the old sun did.
 var stages: Array = [
 	{"sun_rot": Vector3(-38, -30, 0), "sun_color": Color(1.0, 0.78, 0.55), "sun_energy": 1.15, "bg": Color(0.62, 0.55, 0.45), "amb": Color(0.55, 0.52, 0.48), "amb_e": 0.55},
-	{"sun_rot": Vector3(-24, -42, 0), "sun_color": Color(1.0, 0.6, 0.38), "sun_energy": 0.95, "bg": Color(0.45, 0.36, 0.38), "amb": Color(0.45, 0.4, 0.45), "amb_e": 0.5},
-	{"sun_rot": Vector3(-14, -55, 0), "sun_color": Color(0.85, 0.5, 0.45), "sun_energy": 0.7, "bg": Color(0.28, 0.24, 0.38), "amb": Color(0.36, 34.0 / 100.0, 0.45), "amb_e": 0.48},
-	{"sun_rot": Vector3(-10, -65, 0), "sun_color": Color(0.55, 0.65, 0.95), "sun_energy": 0.4, "bg": Color(0.1, 0.12, 0.24), "amb": Color(0.3, 0.34, 0.48), "amb_e": 0.45},
+	{"sun_rot": Vector3(-31, -42, 0), "sun_color": Color(1.0, 0.6, 0.38), "sun_energy": 0.95, "bg": Color(0.45, 0.36, 0.38), "amb": Color(0.45, 0.4, 0.45), "amb_e": 0.5},
+	{"sun_rot": Vector3(-27, -55, 0), "sun_color": Color(0.85, 0.5, 0.45), "sun_energy": 0.7, "bg": Color(0.28, 0.24, 0.38), "amb": Color(0.36, 34.0 / 100.0, 0.45), "amb_e": 0.48},
+	{"sun_rot": Vector3(-29, -65, 0), "sun_color": Color(0.55, 0.65, 0.95), "sun_energy": 0.4, "bg": Color(0.1, 0.12, 0.24), "amb": Color(0.3, 0.34, 0.48), "amb_e": 0.45},
 ]
 var stage_current := {}
 var stage_target := {}
@@ -149,6 +163,7 @@ func _ready() -> void:
 	_web_perf_tuning()
 	await get_tree().process_frame
 	_build_ui()
+	_setup_tilt_shift_fallback()
 	stage_current = stages[0].duplicate()
 	stage_target = stages[0].duplicate()
 	_apply_stage(stage_current, 1.0)
@@ -264,9 +279,32 @@ func _build_world_phased() -> void:
 	land_map = built["land"]
 	pond_map = built["pond"]
 	city_map = built["city"]
+	_tune_pond_water()
 	_derive_city_obstacles(built["city_result"])
 	_derive_pond_obstacle()
 	_build_hand_placed()
+
+## Narrows the water shader's foam band on the pond. The shader lays foam
+## wherever the water is thinner than foam_width (0.3 m by default); this
+## pond is shallow everywhere (its floor drops only ~0.35 m below the
+## surface), so the default sheeted the whole pond in foam and left the
+## darkened floor showing through the middle like a stain (owner report,
+## 2026-11-29). At 0.07 m the foam stays a shoreline ring, as drawn.
+func _tune_pond_water() -> void:
+	if pond_map == null:
+		return
+	var water := pond_map.get_node_or_null(NodePath("Water")) as MeshInstance3D
+	if water == null:
+		return
+	var mat := water.get_surface_override_material(0)
+	if mat == null and water.mesh:
+		mat = water.mesh.surface_get_material(0)
+	var shader_mat := mat as ShaderMaterial
+	if shader_mat == null:
+		return
+	var own := shader_mat.duplicate() as ShaderMaterial
+	own.set_shader_parameter("foam_width", 0.07)
+	water.set_surface_override_material(0, own)
 
 func _build_hand_placed() -> void:
 	# Shrine at the north edge: two pillars, a beam, and the lantern.
@@ -648,6 +686,66 @@ func _web_perf_tuning() -> void:
 		sun.directional_shadow_max_distance = 70.0
 
 # ---------------------------------------------------------------- runtime
+
+## The tilt-shift band blur that gives the village its diorama read is a
+## CompositorEffect (UZUTiltShift), which needs a RenderingDevice — so in
+## the Compatibility renderer (the Web build, the mobile setting) it does
+## nothing at all, and the shipped game quietly lost one of its four
+## expression experiments (owner report, 2026-11-29). On Compatibility
+## only, this fallback draws the same band formula as a screen-texture
+## canvas shader under the UI: same centre, width, transition and radius
+## as apply_hd2d sets on the real effect (0.55 / 0.10 / 0.22 / 10 px at
+## 1080 lines). On Forward+ / Mobile the compositor effect runs and this
+## stays out of the way.
+const TILT_FALLBACK_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
+uniform float focus_center = 0.55;
+uniform float focus_width = 0.10;
+uniform float transition = 0.22;
+uniform float max_blur = 10.0;
+void fragment() {
+	float screen_h = 1.0 / SCREEN_PIXEL_SIZE.y;
+	float d = clamp((abs(UV.y - focus_center) - focus_width) / transition, 0.0, 1.0);
+	float s = d * d * (3.0 - 2.0 * d);
+	float r = max_blur * (screen_h / 1080.0) * s;
+	vec3 col = texture(screen_tex, UV).rgb;
+	if (r > 0.5) {
+		vec2 px = SCREEN_PIXEL_SIZE * r;
+		vec3 sum = col;
+		sum += texture(screen_tex, UV + vec2(px.x, 0.0)).rgb;
+		sum += texture(screen_tex, UV - vec2(px.x, 0.0)).rgb;
+		sum += texture(screen_tex, UV + vec2(0.0, px.y)).rgb;
+		sum += texture(screen_tex, UV - vec2(0.0, px.y)).rgb;
+		sum += texture(screen_tex, UV + px * 0.7).rgb;
+		sum += texture(screen_tex, UV - px * 0.7).rgb;
+		sum += texture(screen_tex, UV + vec2(px.x, -px.y) * 0.7).rgb;
+		sum += texture(screen_tex, UV + vec2(-px.x, px.y) * 0.7).rgb;
+		col = sum / 9.0;
+	}
+	COLOR = vec4(col, 1.0);
+}
+"""
+
+func _setup_tilt_shift_fallback() -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	var ui_layer := get_node_or_null(NodePath("UI")) as CanvasLayer
+	if ui_layer:
+		ui_layer.layer = 2 # The HUD must stay crisp above the blur.
+	var layer := CanvasLayer.new()
+	layer.name = "TiltShiftFallback"
+	layer.layer = 1
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shader := Shader.new()
+	shader.code = TILT_FALLBACK_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	rect.material = mat
+	layer.add_child(rect)
 
 func _find_sun_and_env() -> void:
 	var stack: Array = [self]
