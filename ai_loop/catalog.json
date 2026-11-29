@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 38,
+  "cli": 39,
   "command": 72,
-  "mcp": 89,
+  "mcp": 90,
   "preset": 7,
-  "script": 57,
+  "script": 58,
   "class": 16,
-  "total": 279
+  "total": 282
  },
  "entries": [
   {
@@ -363,6 +363,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py replay-compare --expected PATH --actual PATH [--snapshots]"
+  },
+  {
+   "name": "rig-check",
+   "kind": "cli",
+   "description": "bone/rig sanity check (uzu-rig-check/1, B-1810): hierarchy, weight sums, dominant weights on far bones, joint placement, symmetry, skinning stress",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py rig-check <model.glb> [--template auto|horse|humanoid|none] [--max-influences N] [--out <report.json>]"
   },
   {
    "name": "rock",
@@ -2795,6 +2808,24 @@
    }
   },
   {
+   "name": "rig_check",
+   "kind": "mcp",
+   "description": "Bone/rig sanity check for a skinned GLB (uzu-rig-check/1, B-1810), standard library only (no engine, no Blender): hierarchy/template completeness, weight sums and unskinned vertices, dominant weights placed on far bones while a much closer bone exists (auto-weight misassignment), joint placement vs driven-vertex centroids, left/right symmetry, and a sampled skinning stress test per joint. Returns per-bone flags and a pass/warn/fail verdict.",
+   "tags": [
+    "check",
+    "mcp",
+    "rig",
+    "rig-check"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "rig-check",
+    "command": ""
+   }
+  },
+  {
    "name": "scatter",
    "kind": "mcp",
    "description": "Spread props (stones, tufts, flowers) over a surface node as one MultiMesh and save: even by area, the same layout for the same seed, filtered by slope, exclusion zones and spacing. Returns how many, where (bounds) and why some were rejected.",
@@ -3631,7 +3662,7 @@
   {
    "name": "mcp_server",
    "kind": "script",
-   "description": "MCP server for U.ZU Engine (BACKLOG B-402): engine and look operations as tools.",
+   "description": "MCP server for U.ZU Game Engine (BACKLOG B-402): engine and look operations as tools.",
    "tags": [
     "python",
     "script"
@@ -3643,7 +3674,7 @@
   {
    "name": "music_gen",
    "kind": "script",
-   "description": "Procedural stereo WAV music generator for U.ZU Engine ai_loop.",
+   "description": "Procedural stereo WAV music generator for U.ZU Game Engine ai_loop.",
    "tags": [
     "python",
     "script"
@@ -3757,6 +3788,18 @@
     "script"
    ],
    "source": "ai_loop/rich_probe.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "rig_check",
+   "kind": "script",
+   "description": "Bone / rig sanity check for skinned GLB models (BACKLOG B-1810).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/rig_check.py",
    "required_capabilities": [],
    "fallback": null
   },
@@ -3933,7 +3976,7 @@
   {
    "name": "uzu",
    "kind": "script",
-   "description": "U.ZU Engine agent tools: one cross-platform entry (BACKLOG B-801).",
+   "description": "U.ZU Game Engine agent tools: one cross-platform entry (BACKLOG B-801).",
    "tags": [
     "python",
     "script"
