@@ -280,6 +280,7 @@ func _build_world_phased() -> void:
 	pond_map = built["pond"]
 	city_map = built["city"]
 	_tune_pond_water()
+	_fix_ground_zfight()
 	_derive_city_obstacles(built["city_result"])
 	_derive_pond_obstacle()
 	_build_hand_placed()
@@ -305,6 +306,142 @@ func _tune_pond_water() -> void:
 	var own := shader_mat.duplicate() as ShaderMaterial
 	own.set_shader_parameter("foam_width", 0.07)
 	water.set_surface_override_material(0, own)
+
+## Separates the coplanar ground layers that z-fight on the streets
+## (owner determination, 2026-11-29: the thin lines on the pond-side
+## deck are z-fighting between overlapping polygons). A geometry audit
+## of the built village found the fighting pairs:
+##   * Roads vs Roads — the street strips cross at exactly y=0.02 with
+##     zero gap over ~41 m2 of intersections.
+##   * Pond terrain vs Roads — the pond bowl's west rim rises to within
+##     4-27 mm of the road plane along the pond-side street and crosses
+##     it where the rim crests (around x=5.6, z=6.6-7.9).
+## The remedy is geometric and millimetric: east-west road strips ride
+## at +20 mm, north-south strips at +14 mm and junction pieces at
+## +26 mm, so no two road surfaces share a plane any more; and pond
+## terrain vertices under the road footprint are pressed to -40 mm so
+## the rim can no longer reach the road plane. Roads are one colour
+## and cast no shadow, so the steps themselves are invisible. The
+## edits are runtime-only: the baked scene, the world fingerprint,
+## the obstacle set and _ground_height (which reads the generator's
+## height fields, not these meshes) are all untouched. The roads mesh
+## is non-indexed, so every vertex belongs to exactly one triangle
+## and per-triangle lifts cannot tear it.
+func _fix_ground_zfight() -> void:
+	if city_map == null:
+		return
+	var roads := city_map.get_node_or_null(NodePath("Roads")) as MeshInstance3D
+	if roads == null or roads.mesh == null:
+		return
+	var arrays: Array = roads.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if verts.is_empty():
+		return
+	var idx_v = arrays[Mesh.ARRAY_INDEX]
+	var tris: Array = []
+	if idx_v != null and (idx_v as PackedInt32Array).size() > 0:
+		var idx: PackedInt32Array = idx_v
+		for k in range(0, idx.size() - 2, 3):
+			tris.append([idx[k], idx[k + 1], idx[k + 2]])
+	else:
+		for k in range(0, verts.size() - 2, 3):
+			tris.append([k, k + 1, k + 2])
+	var gt: Transform3D = roads.global_transform
+	var raised: PackedVector3Array = verts.duplicate()
+	var footprint: Array = [] # world-space triangles of the raised roads
+	for t in tris:
+		var a: Vector3 = verts[t[0]]
+		var b: Vector3 = verts[t[1]]
+		var c: Vector3 = verts[t[2]]
+		var dx: float = maxf(a.x, maxf(b.x, c.x)) - minf(a.x, minf(b.x, c.x))
+		var dz: float = maxf(a.z, maxf(b.z, c.z)) - minf(a.z, minf(b.z, c.z))
+		var lift := 0.026 # junction / square pieces ride highest
+		if dz > dx * 1.5:
+			lift = 0.014 # north-south strip
+		elif dx > dz * 1.5:
+			lift = 0.020 # east-west strip
+		for vi in t:
+			raised[vi] = verts[vi] + Vector3(0, lift, 0)
+		footprint.append([gt * raised[t[0]], gt * raised[t[1]], gt * raised[t[2]]])
+	arrays[Mesh.ARRAY_VERTEX] = raised
+	var new_mesh := ArrayMesh.new()
+	new_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	new_mesh.surface_set_material(0, roads.mesh.surface_get_material(0))
+	roads.mesh = new_mesh
+	_press_pond_rim_under_roads(footprint)
+
+## Presses pond-terrain vertices that lie under the road footprint to
+## -40 mm (world), so the pond bowl's rim cannot reach the road plane.
+## Only vertices covered by a road triangle (dilated by 0.35 m) are
+## touched; the open shore keeps its shape.
+func _press_pond_rim_under_roads(footprint: Array) -> void:
+	if pond_map == null:
+		return
+	var terrain := pond_map.get_node_or_null(NodePath("Terrain")) as MeshInstance3D
+	if terrain == null or terrain.mesh == null:
+		return
+	var arrays: Array = terrain.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if verts.is_empty():
+		return
+	# Expanded world-space XZ bounds per road triangle, for a fast reject.
+	var bounds: Array = []
+	for tri in footprint:
+		var minx: float = minf(tri[0].x, minf(tri[1].x, tri[2].x)) - 0.35
+		var maxx: float = maxf(tri[0].x, maxf(tri[1].x, tri[2].x)) + 0.35
+		var minz: float = minf(tri[0].z, minf(tri[1].z, tri[2].z)) - 0.35
+		var maxz: float = maxf(tri[0].z, maxf(tri[1].z, tri[2].z)) + 0.35
+		bounds.append([minx, maxx, minz, maxz])
+	var gt: Transform3D = terrain.global_transform
+	var inv: Transform3D = gt.affine_inverse()
+	var pressed: PackedVector3Array = verts.duplicate()
+	var changed := 0
+	for i in verts.size():
+		var w: Vector3 = gt * verts[i]
+		if w.y <= -0.04:
+			continue
+		for ti in footprint.size():
+			var bd: Array = bounds[ti]
+			if w.x < bd[0] or w.x > bd[1] or w.z < bd[2] or w.z > bd[3]:
+				continue
+			var tri: Array = footprint[ti]
+			if _point_in_tri_xz_expanded(w, tri[0], tri[1], tri[2], 0.35):
+				w.y = -0.04
+				pressed[i] = inv * w
+				changed += 1
+				break
+	if changed == 0:
+		return
+	arrays[Mesh.ARRAY_VERTEX] = pressed
+	var new_mesh := ArrayMesh.new()
+	new_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	new_mesh.surface_set_material(0, terrain.mesh.surface_get_material(0))
+	terrain.mesh = new_mesh
+
+## 2D point-in-triangle on the XZ plane, with each vertex pushed away
+## from the triangle's centroid by `expand` metres first.
+func _point_in_tri_xz_expanded(p: Vector3, a3: Vector3, b3: Vector3, c3: Vector3, expand: float) -> bool:
+	var cen := Vector2((a3.x + b3.x + c3.x) / 3.0, (a3.z + b3.z + c3.z) / 3.0)
+	var a := Vector2(a3.x, a3.z)
+	var b := Vector2(b3.x, b3.z)
+	var c := Vector2(c3.x, c3.z)
+	a += _expand_dir(a, cen) * expand
+	b += _expand_dir(b, cen) * expand
+	c += _expand_dir(c, cen) * expand
+	var p2 := Vector2(p.x, p.z)
+	var den: float = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y)
+	if absf(den) < 1e-9:
+		return false
+	var w0: float = ((b.y - c.y) * (p2.x - c.x) + (c.x - b.x) * (p2.y - c.y)) / den
+	var w1: float = ((c.y - a.y) * (p2.x - c.x) + (a.x - c.x) * (p2.y - c.y)) / den
+	var w2: float = 1.0 - w0 - w1
+	return w0 >= 0.0 and w1 >= 0.0 and w2 >= 0.0
+
+func _expand_dir(v: Vector2, cen: Vector2) -> Vector2:
+	var d: Vector2 = v - cen
+	if d.length() < 1e-6:
+		return Vector2.ZERO
+	return d.normalized()
 
 func _build_hand_placed() -> void:
 	# Shrine at the north edge: two pillars, a beam, and the lantern.
