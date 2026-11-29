@@ -25,6 +25,7 @@ extends SceneTree
 ##            node's material or cel_base/cel_shadow/cel_highlight metadata), an outline, no computed shadow
 ##            and a blob shadow; paint nodes get fixed (unshaded) lighting. Values declared in look_presets.py.
 ##   film     --scene res://main.tscn [--glow 0.8] [--grain 0.25] [--vignette 0.3] [--levels 0] [--contrast 0.08]
+##            [--halation] [--aberration] [--bloom-masked] (+ per-effect --*-strength/-threshold/-radius, B-1903)
 ##            the film finish preset (B-1603): environment glow + an animated grain / vignette / colour-depth
 ##            canvas post chain ("UZUFilmPost"). Values are the fighter measurements declared in look_presets.py.
 ##   water    --scene res://main.tscn [--position x,y,z] [--size 10,10] [--shallow #339e94] [--deep #04182a] [--clarity 2]
@@ -440,8 +441,19 @@ func _run(args: PackedStringArray) -> Dictionary:
 			mat.set_shader_parameter("vignette_strength", _option(args, "vignette", "0.3").to_float())
 			mat.set_shader_parameter("color_levels", _option(args, "levels", "0").to_int())
 			mat.set_shader_parameter("contrast", _option(args, "contrast", "0.08").to_float())
+			# B-1903 extensions: each individually switchable.
+			mat.set_shader_parameter("halation_enabled", args.has("--halation"))
+			mat.set_shader_parameter("halation_strength", _option(args, "halation-strength", "0.35").to_float())
+			mat.set_shader_parameter("halation_threshold", _option(args, "halation-threshold", "0.75").to_float())
+			mat.set_shader_parameter("halation_radius", _option(args, "halation-radius", "0.012").to_float())
+			mat.set_shader_parameter("ca_enabled", args.has("--aberration"))
+			mat.set_shader_parameter("ca_strength", _option(args, "aberration-strength", "0.0035").to_float())
+			mat.set_shader_parameter("bloom_enabled", args.has("--bloom-masked"))
+			mat.set_shader_parameter("bloom_strength", _option(args, "bloom-strength", "0.6").to_float())
+			mat.set_shader_parameter("bloom_threshold", _option(args, "bloom-threshold", "0.85").to_float())
+			mat.set_shader_parameter("bloom_radius", _option(args, "bloom-radius", "0.02").to_float())
 			rect.material = mat
-			done = {"glow_intensity": env.glow_intensity, "glow_strength": env.glow_strength, "glow_bloom": env.glow_bloom, "grain": _option(args, "grain", "0.25").to_float(), "vignette": _option(args, "vignette", "0.3").to_float(), "levels": _option(args, "levels", "0").to_int(), "contrast": _option(args, "contrast", "0.08").to_float(), "post_node": "UZUFilmPost/FilmRect", "renderer_notes": "glow: Environment glow (all renderers); grain/vignette/color: canvas post shader (all renderers, Compatibility included)"}
+			done = {"glow_intensity": env.glow_intensity, "glow_strength": env.glow_strength, "glow_bloom": env.glow_bloom, "grain": _option(args, "grain", "0.25").to_float(), "vignette": _option(args, "vignette", "0.3").to_float(), "levels": _option(args, "levels", "0").to_int(), "contrast": _option(args, "contrast", "0.08").to_float(), "extensions": {"halation": args.has("--halation"), "chromatic_aberration": args.has("--aberration"), "masked_bloom": args.has("--bloom-masked")}, "post_node": "UZUFilmPost/FilmRect", "renderer_notes": "glow: Environment glow (all renderers); grain/vignette/color/extensions: canvas post shader (all renderers, Compatibility included); masked bloom leaves the emissive surface's own pixels unchanged by construction"}
 		"rig":
 			done = UZULook.add_lighting_rig(root, atmosphere)
 		"lamp":
