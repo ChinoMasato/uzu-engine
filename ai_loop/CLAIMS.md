@@ -7,10 +7,10 @@
 
 | 項目 | 担当 | ブランチ | 触るパス | 状態 | 開始日 |
 |---|---|---|---|---|---|
-| B-1001 追補 タイトル画面の刷新（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-title-muse | ai_loop/samples/hikari/title.gd, ai_loop/samples/hikari/title/, ai_loop/samples/hikari/ui/title_ui.json, ai_loop/iterations/ | 確認待ち（実走撮影済み、実GPU確認はローカル） | 2026-11-29 |
-| B-501 準備 木裏の欠片の光の修正（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/main.gd, ai_loop/iterations/ | 確認待ち（実走撮影＋verify_playthrough 全pass、実GPU確認はローカル） | 2026-11-29 |
-| B-501 準備 英語版ビルド（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/（lang.gd 新規, main.gd, title.gd, export_presets.cfg）, ai_loop/iterations/ | 確認待ち（EN 実走撮影・取得確認済み、Web 書き出し済み。ブラウザ実機確認はローカル） | 2026-11-29 |
-| B-501 準備 UIをUZUUIキットで作り替え（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/main.gd, ai_loop/iterations/ | 確認待ち（UZUUI部品で再構成、プロンプト画面外バグを発見・修正、実走撮影 日英とも全pass。実GPU確認はローカル） | 2026-11-29 |
+| B-1001 追補 タイトル画面の刷新（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-title-muse | ai_loop/samples/hikari/title.gd, ai_loop/samples/hikari/title/, ai_loop/samples/hikari/ui/title_ui.json, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。実走撮影済み、実GPU確認はローカル） | 2026-11-29 |
+| B-501 準備 木裏の欠片の光の修正（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/main.gd, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。verify_playthrough 全pass、実GPU確認はローカル） | 2026-11-29 |
+| B-501 準備 英語版ビルド（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/（lang.gd 新規, main.gd, title.gd, export_presets.cfg）, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。EN 実走クリア確認済み、Web 書き出しは公開準備で再実施） | 2026-11-29 |
+| B-501 準備 UIをUZUUIキットで作り替え（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/main.gd, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。UZUUI部品で再構成、プロンプト画面外バグを発見・修正、日英とも実走全pass。実GPU確認はローカル） | 2026-11-29 |
 | B-904 試作CLIの信頼性補完 | Codex local | agent/b-904-codex-cli | ai_loop/prototypes/picture/picture.py・test_picture_cli.py・README.md, ai_loop/iterations/ | 共通CLI接続・16回帰試験・GPU試作一巡確認済み、反映済み（PR #4 マージ、リード締め bf0d2f71366） | 2026-11-18 |
 | B-005 Windows アイコン補完（オーナー依頼） | Codex local | agent/b-005-codex-windows | platform/windows/*.ico・SCsub, misc/logo/uzu/windows_icons.py・README.md, ai_loop/iterations/ | バイナリ資源検証済み、反映済み（b4ba875871b・08332d35bde） | 2026-11-18 |
 | B-720 GPU 確認（B-719 比較を併記） | Codex local | agent/b-720-codex-gpu | ai_loop/windows/effects_gpu*, ai_loop/iterations/, ai_loop/look_samples/compare/effects_gpu* | 通常風のみ確認、GPU device loss により残り保留 | 2026-11-18 |
