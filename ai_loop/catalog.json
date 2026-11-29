@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 46,
+  "cli": 48,
   "command": 72,
-  "mcp": 97,
+  "mcp": 99,
   "preset": 7,
-  "script": 65,
+  "script": 67,
   "class": 16,
-  "total": 303
+  "total": 309
  },
  "entries": [
   {
@@ -168,6 +168,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py check-view <project> --spec <spec.json> [--out <dir>]"
+  },
+  {
+   "name": "cine-camera",
+   "kind": "cli",
+   "description": "cinematic camera templates (uzu-cine-camera/1, B-1807): 37 declared shot templates; generate produces a B-1806 trajectory with the subject fitted to the declared screen position and occupancy",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py cine-camera list | generate <template-id> --subject x,y,z --radius r [--subject-end x,y,z] [--frames N] [--fps N] [--out <traj.json>] | validate"
   },
   {
    "name": "collision-check",
@@ -402,6 +415,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py play-log <log.jsonl> [--out <summary.json>]"
+  },
+  {
+   "name": "pose-to-pose",
+   "kind": "cli",
+   "description": "pose-to-pose animation builder (uzu-pose-to-pose/1, B-1805): keypose rotations interpolated with squad (Catmull-Rom) and baked into a new clip in a copy of the GLB",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py pose-to-pose <rigged.glb> --poses <keyposes.json> --out <out.glb> [--name <clip>]"
   },
   {
    "name": "prompt-request",
@@ -1909,6 +1935,24 @@
    }
   },
   {
+   "name": "cine_camera",
+   "kind": "mcp",
+   "description": "Cinematic camera template catalog (uzu-cine-camera/1, B-1807): 37 declared film/anime shot templates (shot sizes, angles, moves including dolly zoom and whip pan, anime staples, dramatic shots), each declaring target screen position, occupancy, easing and parameters. action=list returns the catalog; action=generate fits a camera trajectory (B-1806 format) for a subject position/radius and optional subject path; action=validate re-runs the B-1806 gate over every template. Only templates that pass camera-check stay in the catalog.",
+   "tags": [
+    "camera",
+    "cine",
+    "cine-camera",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "cine-camera",
+    "command": ""
+   }
+  },
+  {
    "name": "class_describe",
    "kind": "mcp",
    "description": "Describe a class: properties, methods, signals and constants.",
@@ -2827,6 +2871,24 @@
    }
   },
   {
+   "name": "pose_to_pose",
+   "kind": "mcp",
+   "description": "Pose-to-pose animation builder (uzu-pose-to-pose/1, B-1805): takes a rigged GLB plus a keypose JSON (per-bone quaternion rotations at key frames, optional root positions, loop flag) and bakes a new animation clip into a copy of the GLB, interpolating rotations with squad (Catmull-Rom control points, C1-continuous angular velocity -- no linear interpolation) and root motion with a Catmull-Rom spline. Loop clips get a closing key so the seam measures clean under motion-check (B-1801).",
+   "tags": [
+    "mcp",
+    "pose",
+    "pose-to-pose",
+    "to"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "pose-to-pose",
+    "command": ""
+   }
+  },
+  {
    "name": "project_export",
    "kind": "mcp",
    "description": "Export the project with a preset; lists the files written.",
@@ -3721,6 +3783,18 @@
    "fallback": null
   },
   {
+   "name": "cine_camera",
+   "kind": "script",
+   "description": "One-shot cinematic camera generation (BACKLOG B-1807).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/cine_camera.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
    "name": "collision_check",
    "kind": "script",
    "description": "Mechanical collision check of a saved scene (BACKLOG B-1224): the",
@@ -4029,6 +4103,18 @@
     "script"
    ],
    "source": "ai_loop/play_log.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "pose_to_pose",
+   "kind": "script",
+   "description": "Pose-to-pose animation builder (BACKLOG B-1805).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/pose_to_pose.py",
    "required_capabilities": [],
    "fallback": null
   },
