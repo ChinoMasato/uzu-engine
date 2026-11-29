@@ -33,11 +33,13 @@ pass/warn/fail levels in the uzu-composition-check/1 format:
   (f) balance    -- left/right luminance mass from the visual-check
                     FrameStats reference grid: score = 1 - imbalance,
                     imbalance = |L - R| / (L + R).
-  (g) separation -- mean luminance inside the subject bbox vs outside
-                    it, from the decoded pixels: score reaches 1.0 at
-                    SEPARATION_FULL (60 luminance levels) of difference.
-                    A subject at the background's brightness is buried
-                    in it, whichever side is brighter.
+  (g) separation -- 90th-percentile luminance inside the subject
+                    bbox vs the ring around it (local surround), from
+                    the decoded pixels: score reaches 1.0 at
+                    SEPARATION_FULL (60 luminance levels) of
+                    difference. A subject whose bright accents do not
+                    stand out from what immediately surrounds it is
+                    buried in it, whichever side is brighter.
 
 Score levels for the score-based items: >= 0.70 pass, >= 0.40 warn,
 below fail. The overall verdict is the worst level among the items
@@ -269,7 +271,18 @@ def check_balance(stats):
 
 
 def check_separation(width, height, rgb, bbox):
-    """(g) Mean luminance inside the bbox vs outside it."""
+    """(g) Luminance separation of the subject from its surround.
+
+    Judged on the 90th-percentile luminance inside the bbox vs the
+    ring around it (bbox grown by half its size, clipped to the
+    frame): figure-ground separation is a local property, and
+    accent-type subjects (a lit lantern, lit windows) carry their
+    standout in a small bright area that a mean over the bbox -- let
+    alone over the whole rest of the frame, moon and sky included --
+    dilutes away (measured on the hikari title art: the lantern's
+    mean difference was 4.3 levels, its ring p90 difference 39).
+    Falls back to the rest of the frame when the ring is empty.
+    Mean values are reported alongside for transparency."""
     x0 = max(0, min(width, int(bbox[0] * width)))
     y0 = max(0, min(height, int(bbox[1] * height)))
     x1 = max(0, min(width, int((bbox[0] + bbox[2]) * width)))
@@ -277,30 +290,50 @@ def check_separation(width, height, rgb, bbox):
     if x1 <= x0 or y1 <= y0:
         return {"score": None, "level": "unknown",
                 "reason": "bbox covers no pixels"}
+    gx0 = max(0, int(x0 - (x1 - x0) * 0.25))
+    gy0 = max(0, int(y0 - (y1 - y0) * 0.25))
+    gx1 = min(width, int(x1 + (x1 - x0) * 0.25))
+    gy1 = min(height, int(y1 + (y1 - y0) * 0.25))
     npix = width * height
     stride = max(1, int(round(math.sqrt(npix / SEPARATION_MAX_SAMPLES))))
-    in_sum = in_n = out_sum = out_n = 0
+    inside_vals, ring_vals, rest_vals = [], [], []
     for y in range(0, height, stride):
         base = y * width * 3
         in_row = y0 <= y < y1
+        ring_row = gy0 <= y < gy1
         for x in range(0, width, stride):
             i = base + x * 3
             lum = _lum(rgb[i], rgb[i + 1], rgb[i + 2])
             if in_row and x0 <= x < x1:
-                in_sum += lum
-                in_n += 1
+                inside_vals.append(lum)
+            elif ring_row and gx0 <= x < gx1:
+                ring_vals.append(lum)
             else:
-                out_sum += lum
-                out_n += 1
-    if in_n == 0 or out_n == 0:
+                rest_vals.append(lum)
+    if not inside_vals:
         return {"score": None, "level": "unknown",
-                "reason": "bbox covers the whole frame or no pixels"}
-    inside = in_sum / in_n
-    outside = out_sum / out_n
-    diff = abs(inside - outside)
+                "reason": "bbox covers no sampled pixels"}
+    surround = ring_vals if ring_vals else rest_vals
+    surround_name = "ring" if ring_vals else "frame"
+    if not surround:
+        return {"score": None, "level": "unknown",
+                "reason": "bbox covers the whole frame"}
+
+    def _p90(vals):
+        vals = sorted(vals)
+        return vals[min(len(vals) - 1, int(len(vals) * 0.9))]
+
+    def _mean(vals):
+        return sum(vals) / len(vals)
+
+    diff = abs(_p90(inside_vals) - _p90(surround))
     score = _clamp(diff / SEPARATION_FULL)
     return {"score": round(score, 4), "level": _level(score),
-            "inside_lum": round(inside, 2), "outside_lum": round(outside, 2),
+            "inside_p90": round(_p90(inside_vals), 2),
+            "surround_p90": round(_p90(surround), 2),
+            "surround": surround_name,
+            "inside_mean": round(_mean(inside_vals), 2),
+            "surround_mean": round(_mean(surround), 2),
             "diff": round(diff, 2)}
 
 
