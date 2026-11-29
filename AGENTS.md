@@ -1,6 +1,6 @@
-# AGENTS.md — U.ZU Engine (AI-Native Godot Fork)
+# AGENTS.md — U.ZU Game Engine (AI-Native Godot Fork)
 
-This repository builds **U.ZU Engine**, a fork of Godot Engine 4.8 beta (master @ 203bf0a), developed
+This repository builds **U.ZU Game Engine**, a fork of Godot Engine 4.8 beta (master @ 203bf0a), developed
 AI-first: AI agents are the primary developers, a human (the project owner)
 owns design decisions. The full design document lives outside the repo:
 `~/workspace/goals/ai-godot/files/設計書_v0.md`. Read it before changing design.
@@ -8,7 +8,7 @@ owns design decisions. The full design document lives outside the repo:
 ## Start here (all agents)
 
 Read `ai_loop/BRIEFING.md` first for the project's purpose, the product
-split (U.ZU Engine × Gogashare) and strategy, then `ai_loop/COORDINATION.md`
+split (U.ZU Game Engine × Gogashare) and strategy, then `ai_loop/COORDINATION.md`
 (the shared status/question board — read it at every session start and
 update your own row before you finish), `ai_loop/MULTI_AGENT.md` for the
 parallel-development protocol, and `ai_loop/BACKLOG.md` for the task list. Entry points per tool: Claude Code reads `CLAUDE.md` (which
