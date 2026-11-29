@@ -49,6 +49,22 @@ def run_uzu(project, *args):
                           proc.stderr[-400:]))
 
 
+def run_kuwahara_tool(project):
+    """Apply the prototype through its standalone tool script
+    (deliberately not a catalogued look command, B-1904 gate)."""
+    godot = os.environ["GODOT"]
+    tool = os.path.join(LOOP, "kuwahara_tool.gd")
+    proc = subprocess.run(
+        [godot, "--headless", "--path", project, "--script", tool,
+         "--", "--scene", "res://main.tscn"],
+        capture_output=True, text=True, timeout=600)
+    for line in proc.stdout.splitlines():
+        if line.startswith("UZU_RESULT "):
+            return json.loads(line[len("UZU_RESULT "):])
+    raise RuntimeError("kuwahara_tool failed: %s %s"
+                       % (proc.stdout[-400:], proc.stderr[-400:]))
+
+
 def stats(path):
     w, h, rgb = visual_check.load_png(path)
 
@@ -83,7 +99,7 @@ def main():
     before = os.path.join(work, "before.png")
     after = os.path.join(work, "after.png")
     run_uzu(project, "shot", "--out", before, "--frames", "8")
-    applied = run_uzu(project, "kuwahara", "--scene", "res://main.tscn")
+    applied = run_kuwahara_tool(project)
     run_uzu(project, "shot", "--out", after, "--frames", "8")
     b, a = stats(before), stats(after)
     result = {"applied": applied, "before": b, "after": a,

@@ -454,35 +454,6 @@ func _run(args: PackedStringArray) -> Dictionary:
 			mat.set_shader_parameter("bloom_radius", _option(args, "bloom-radius", "0.02").to_float())
 			rect.material = mat
 			done = {"glow_intensity": env.glow_intensity, "glow_strength": env.glow_strength, "glow_bloom": env.glow_bloom, "grain": _option(args, "grain", "0.25").to_float(), "vignette": _option(args, "vignette", "0.3").to_float(), "levels": _option(args, "levels", "0").to_int(), "contrast": _option(args, "contrast", "0.08").to_float(), "extensions": {"halation": args.has("--halation"), "chromatic_aberration": args.has("--aberration"), "masked_bloom": args.has("--bloom-masked")}, "post_node": "UZUFilmPost/FilmRect", "renderer_notes": "glow: Environment glow (all renderers); grain/vignette/color/extensions: canvas post shader (all renderers, Compatibility included); masked bloom leaves the emissive surface's own pixels unchanged by construction"}
-		"kuwahara":
-			# B-1904 prototype (measurement gate open): not in the
-			# info command list or the MCP catalog on purpose.
-			var kenvs := root.find_children("*", "WorldEnvironment", true, false)
-			if kenvs.is_empty():
-				root.free()
-				return _error("kuwahara needs a WorldEnvironment (run apply first)")
-			var kenv := kenvs[0] as WorldEnvironment
-			if kenv.compositor == null:
-				kenv.compositor = Compositor.new()
-			var script_path: String = (get_script() as Resource).resource_path.get_base_dir() + "/kuwahara_effect.gd"
-			var code := FileAccess.get_file_as_string(script_path)
-			if code.is_empty():
-				root.free()
-				return _error("could not read kuwahara_effect.gd next to look_tool.gd")
-			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://uzu"))
-			var out_file := FileAccess.open("res://uzu/kuwahara_effect.gd", FileAccess.WRITE)
-			if out_file == null:
-				root.free()
-				return _error("could not write res://uzu/kuwahara_effect.gd")
-			out_file.store_string(code)
-			out_file.close()
-			var effect_script := load("res://uzu/kuwahara_effect.gd") as GDScript
-			var effect: CompositorEffect = effect_script.new()
-			effect.set("radius", _option(args, "radius", "4").to_int())
-			var keffects := kenv.compositor.compositor_effects.duplicate()
-			keffects.append(effect)
-			kenv.compositor.compositor_effects = keffects
-			done = {"radius": _option(args, "radius", "4").to_int(), "effects": keffects.size(), "script": "res://uzu/kuwahara_effect.gd", "renderer_notes": "Forward+ only: CompositorEffect does not run in Compatibility (present but inert there)", "gate": "prototype (B-1904): RTX 4050 1080p frame-cost measurement pending; not in the catalog until the gate passes"}
 		"rig":
 			done = UZULook.add_lighting_rig(root, atmosphere)
 		"lamp":
