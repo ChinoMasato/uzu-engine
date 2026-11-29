@@ -104,7 +104,31 @@ ANIME = {
     },
 }
 
+# The Kuwahara paint filter (B-1904): a prototype under a
+# measurement gate. The gate value lives here so the check that
+# closes the item reads the same number the iterations record
+# cites.
+KUWAHARA = {
+    "radius": 4,
+    "quadrants": 4,
+    "budget_ms_at_1080p": 2.0,
+    "renderer": "forward_plus",
+}
+
 PRESETS = {
+    "kuwahara": {
+        "title": "Kuwahara paint filter (prototype, gated)",
+        "values": KUWAHARA,
+        "extensions": {},
+        "renderer_notes": {
+            "renderer": "Forward+ only: CompositorEffect does "
+                        "not run in Compatibility (the effect "
+                        "stays inert there and the result JSON "
+                        "says so).",
+            "gate": "Catalog entry waits for the RTX 4050 "
+                    "frame-cost measurement (B-1904).",
+        },
+    },
     "anime": {
         "title": "Retro-anime look (cel/paint split)",
         "values": ANIME,

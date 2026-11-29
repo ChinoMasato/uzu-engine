@@ -6,9 +6,9 @@
   "command": 74,
   "mcp": 101,
   "preset": 7,
-  "script": 68,
+  "script": 70,
   "class": 16,
-  "total": 314
+  "total": 316
  },
  "entries": [
   {
@@ -1380,7 +1380,7 @@
   {
    "name": "anime",
    "kind": "command",
-   "description": "the retro-anime look preset (B-1901): cel nodes get a 3-step toon shader (base colour from the node's material or cel_base/cel_shadow/cel_highlight metadata), an outline, no computed shadow and a blob shadow; paint nodes get fixed (unshaded) lighting. Values declared in look_presets.py.",
+   "description": "(--stepped records the B-1902 stage as uzu_step_fps metadata on the cel nodes) the retro-anime look preset (B-1901): cel nodes get a 3-step toon shader (base colour from the node's material or cel_base/cel_shadow/cel_highlight metadata), an outline, no computed shadow and a blob shadow; paint nodes get fixed (unshaded) lighting. Values declared in look_presets.py.",
    "tags": [
     "anime",
     "cli",
@@ -1455,7 +1455,7 @@
   {
    "name": "film",
    "kind": "command",
-   "description": "the film finish preset (B-1603): environment glow + an animated grain / vignette / colour-depth canvas post chain (\"UZUFilmPost\"). Values are the fighter measurements declared in look_presets.py.",
+   "description": "(+ per-effect --*-strength/-threshold/-radius, B-1903) the film finish preset (B-1603): environment glow + an animated grain / vignette / colour-depth canvas post chain (\"UZUFilmPost\"). Values are the fighter measurements declared in look_presets.py.",
    "tags": [
     "cli",
     "film",
@@ -4011,6 +4011,30 @@
     "script"
    ],
    "source": "ai_loop/image_scene_check.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "kuwahara_effect",
+   "kind": "script",
+   "description": "Paint-filter prototype (B-1904): a basic 4-quadrant Kuwahara filter as a Forward+ CompositorEffect. For each pixel, the quadrant (of four around it) with the lowest colour variance wins and its mean colour is written -- flat painterly regio",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/kuwahara_effect.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "kuwahara_tool",
+   "kind": "script",
+   "description": "Standalone applier for the B-1904 Kuwahara prototype.",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/kuwahara_tool.gd",
    "required_capabilities": [],
    "fallback": null
   },
