@@ -256,6 +256,7 @@ TOOLS = {
             "subject_end": _str("End of the subject path as x,y,z (for moving shots)"),
             "frames": _str("Frame count override"),
             "fps": _str("Frames per second (default 60)"),
+            "colliders": _str("Path to a JSON file with AABB colliders ([cx, cy, cz, sx, sy, sz] list or {\"colliders\": [{\"aabb\": [...]}]}); the generated trajectory is corrected to avoid them (B-1812)"),
             "out": _str("Write the trajectory JSON to this path"),
         },
         ["action"],

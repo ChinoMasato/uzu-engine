@@ -1842,13 +1842,24 @@ def cine_camera_cmd(project, args):
                 raise ToolError("cine-camera generate needs a template "
                                 "and --subject x,y,z",
                                 command="cine-camera")
+            colliders = None
+            colliders_path = opt(args, "colliders")
+            if colliders_path:
+                with open(colliders_path, encoding="utf-8") as fh:
+                    raw = json.load(fh)
+                if isinstance(raw, dict):
+                    raw = raw.get("colliders", [])
+                colliders = [
+                    list(c["aabb"]) if isinstance(c, dict) else list(c)
+                    for c in raw]
             traj = cine_camera.generate(
                 template_id, subject,
                 float(opt(args, "radius") or 0.9),
                 subject_end=_parse_vec3(opt(args, "subject-end")
                                         or opt(args, "subject_end")),
                 frames=int(opt(args, "frames") or 0) or None,
-                fps=int(opt(args, "fps") or 60))
+                fps=int(opt(args, "fps") or 60),
+                colliders=colliders)
             out_path = opt(args, "out")
             if out_path:
                 with open(out_path, "w", encoding="utf-8") as f:

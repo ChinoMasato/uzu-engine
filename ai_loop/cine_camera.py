@@ -269,10 +269,12 @@ def _frame_fov(tpl, t, e, base_fov):
 
 def generate(template, subject, radius, subject_end=None, frames=None,
              fps=DEFAULT_FPS, fov_deg=DEFAULT_FOV_DEG,
-             aspect=DEFAULT_ASPECT):
+             aspect=DEFAULT_ASPECT, colliders=None):
     """Generate a B-1806 trajectory dict from a template (id string
     or template dict), a subject position and radius, and optionally
-    the end of the subject's movement path."""
+    the end of the subject's movement path. With colliders (a list
+    of [cx, cy, cz, sx, sy, sz] AABBs), the trajectory is corrected
+    by avoid_collisions and the colliders are embedded in it."""
     tpl = get_template(template) if isinstance(template, str) else template
     p = tpl["params"]
     move = tpl["move"]
@@ -429,9 +431,227 @@ def generate(template, subject, radius, subject_end=None, frames=None,
             frame["fov_deg"] = round(fov_frame, 4)
         out_frames.append(frame)
 
-    return {"fps": fps, "fov_deg": traj_fov, "aspect": aspect,
+    traj = {"fps": fps, "fov_deg": traj_fov, "aspect": aspect,
             "cine_template": tpl["id"], "format_note": FORMAT,
             "frames": out_frames}
+    if colliders:
+        traj["colliders"] = [{"aabb": [float(v) for v in box]}
+                             for box in colliders]
+        traj = avoid_collisions(traj, colliders)
+    return traj
+
+
+def _rotate_between(a, b, v):
+    """Rotate vector v by the rotation taking unit vector a to
+    unit vector b (the minimal arc)."""
+    a = _unit(a)
+    b = _unit(b)
+    d = max(-1.0, min(1.0, _dot(a, b)))
+    if d > 0.99999:
+        return list(v)
+    if d < -0.99999:
+        axis = _unit(_cross(a, (1.0, 0.0, 0.0))
+                     if abs(a[0]) < 0.9 else _cross(a, (0.0, 1.0, 0.0)))
+        return [2.0 * axis[k] * _dot(axis, v) - v[k] for k in range(3)]
+    axis = _cross(a, b)
+    s = math.sqrt((1.0 + d) * 2.0)
+    inv = 1.0 / s
+    q = (axis[0] * inv, axis[1] * inv, axis[2] * inv, s * 0.5)
+    # v' = v + 2 * q_xyz x (q_xyz x v + w * v)
+    t = _cross(q[:3], _add(_cross(q[:3], v),
+                           [q[3] * v[k] for k in range(3)]))
+    return [v[k] + 2.0 * t[k] for k in range(3)]
+
+
+def _push_out(pos, boxes, prefer=None):
+    """Push pos out of every grown collider. The escape axis is
+    the least-penetration one, but a `prefer`red (axis, sign) from
+    the previous frame wins when it is nearly as shallow -- near a
+    box centre all escapes are equal and an unpreferred choice
+    flips between frames, which the rotation check reads as shake
+    (measured in B-1812: 421 deg/s on a static shot). Returns
+    (pos, used_preference)."""
+    import camera_check
+    used = prefer
+    for box in boxes:
+        lo, hi = camera_check._aabb_bounds(
+            box, camera_check.NEAR_MARGIN_M)
+        if not camera_check._point_in_aabb(pos, lo, hi):
+            continue
+        pushes = []
+        for k in range(3):
+            pushes.append((pos[k] - lo[k], k, -1.0))
+            pushes.append((hi[k] - pos[k], k, 1.0))
+        depth, axis_k, sign = min(pushes)
+        if prefer is not None:
+            for d, k, s in pushes:
+                if (k, s) == prefer and d <= depth * 1.25 + 0.02:
+                    depth, axis_k, sign = d, k, s
+                    break
+        pos[axis_k] += sign * (depth + 0.01)
+        used = (axis_k, sign)
+    return pos, used
+
+
+def _required_lift(pos, target, boxes):
+    """Minimal upward lift (>= 0) that clears the camera->target
+    segment of every collider, by bisection (continuous, so the
+    lift curve has no steps). 0 when already clear; None when a
+    12 m lift still does not clear."""
+    import camera_check
+
+    def blocked(p):
+        return any(camera_check._segment_hits_aabb(
+            p, target, *camera_check._aabb_bounds(box))
+            for box in boxes)
+
+    if not blocked(pos):
+        return 0.0
+    lo_l, hi_l = 0.0, 12.0
+    if blocked([pos[0], pos[1] + hi_l, pos[2]]):
+        return None
+    for _ in range(14):
+        mid = (lo_l + hi_l) / 2.0
+        if blocked([pos[0], pos[1] + mid, pos[2]]):
+            lo_l = mid
+        else:
+            hi_l = mid
+    return hi_l
+
+
+def _clear_segment(pos, target, boxes, prefer_kind=None):
+    """Move pos the shortest way that clears the camera->target
+    segment of every collider: an upward lift or a horizontal
+    lateral shift to either side, whichever travels least
+    (bisected). Flying over a tall occluder can need metres of
+    climb where a step sideways needs one metre; the lateral
+    option is what keeps the detour's re-aim rotation inside the
+    B-1806 bounds. A `prefer_kind` from the previous frame wins
+    when nearly as cheap -- when lift and lateral cost about the
+    same, an unpreferred per-frame choice flips between frames
+    and reads as shake. Returns (pos, kind); pos unchanged when
+    already clear or when no option within range clears."""
+    import camera_check
+
+    def blocked(p):
+        return any(camera_check._segment_hits_aabb(
+            p, target, *camera_check._aabb_bounds(box))
+            for box in boxes)
+
+    if not blocked(pos):
+        return pos, prefer_kind
+    options = []
+    lift = _required_lift(pos, target, boxes)
+    if lift is not None:
+        options.append((lift, "lift",
+                        [pos[0], pos[1] + lift, pos[2]]))
+    seg = _sub(target, pos)
+    lat = _cross(seg, (0.0, 1.0, 0.0))
+    if _norm(lat) < 1e-6:
+        lat = _cross(seg, (1.0, 0.0, 0.0))
+    lat = _unit(lat)
+    for sign in (1.0, -1.0):
+        def shifted(s, sign=sign):
+            return [pos[k] + sign * s * lat[k] for k in range(3)]
+        if blocked(shifted(6.0)):
+            continue
+        lo_s, hi_s = 0.0, 6.0
+        for _ in range(12):
+            mid = (lo_s + hi_s) / 2.0
+            if blocked(shifted(mid)):
+                lo_s = mid
+            else:
+                hi_s = mid
+        options.append((hi_s, "lat+" if sign > 0 else "lat-",
+                        shifted(hi_s)))
+    if not options:
+        return pos, prefer_kind
+    options.sort(key=lambda o: o[0])
+    chosen = options[0]
+    if prefer_kind is not None:
+        for cost, kind, p in options:
+            if kind == prefer_kind and cost <= chosen[0] * 1.3 + 0.05:
+                chosen = (cost, kind, p)
+                break
+    return chosen[2], chosen[1]
+
+
+def _smooth_offsets(offsets, passes=6):
+    """Smooth the per-frame correction field (not the path): the
+    detour fades in and out over several frames instead of
+    switching at the collider boundary, which is what the
+    rotation check reads as shake."""
+    for _ in range(passes):
+        src = [list(o) for o in offsets]
+        for i in range(len(offsets)):
+            if 0 < i < len(offsets) - 1:
+                offsets[i] = [
+                    0.25 * src[i - 1][k] + 0.5 * src[i][k]
+                    + 0.25 * src[i + 1][k] for k in range(3)]
+
+
+def avoid_collisions(traj, colliders, rounds=12):
+    """Correct a trajectory against AABB colliders (B-1812).
+
+    Iterates on the correction field (per-frame offsets from the
+    generated path): apply the offsets, repair what is still
+    infeasible -- push out of any collider grown by the B-1806
+    near margin (escape axis kept continuous across frames) and
+    clear the camera->target segment by the cheapest of lift /
+    lateral shift -- then fold the repair back into the offsets
+    and smooth them, so the detour fades in and out over several
+    frames instead of stepping at the collider boundary (an
+    unsmoothed exact repair measured 400+ deg/s of re-aim
+    rotation). The final round runs unsmoothed. Each frame is
+    re-aimed by rotating its forward/up with the change in the
+    direction to the target, which preserves the declared screen
+    offset of the subject. The result is meant to be re-judged
+    by camera_check.
+    """
+    boxes = [tuple(float(v) for v in box) for box in colliders]
+    frames = [dict(fr) for fr in traj["frames"]]
+    originals = [list(fr["camera_pos"]) for fr in frames]
+    offsets = [[0.0, 0.0, 0.0] for _ in frames]
+    for rnd in range(rounds):
+        changed = False
+        prefer = None
+        clear_prefer = None
+        for i, fr in enumerate(frames):
+            pos = [originals[i][k] + offsets[i][k] for k in range(3)]
+            pos, prefer = _push_out(pos, boxes, prefer)
+            pos, clear_prefer = _clear_segment(
+                pos, fr["target_pos"], boxes, clear_prefer)
+            new_offset = [pos[k] - originals[i][k] for k in range(3)]
+            if new_offset != offsets[i]:
+                changed = True
+                offsets[i] = new_offset
+            fr["camera_pos"] = pos
+        if rnd < rounds - 1:
+            _smooth_offsets(offsets)
+        if not changed and rnd > 0:
+            break
+    for fr, orig in zip(frames, originals):
+        target = fr["target_pos"]
+        old_dir = _sub(target, orig)
+        new_dir = _sub(target, fr["camera_pos"])
+        if _norm(old_dir) < 1e-9 or _norm(new_dir) < 1e-9:
+            continue
+        if _norm(_sub(_unit(old_dir), _unit(new_dir))) < 1e-6:
+            continue
+        fwd = _unit(_rotate_between(old_dir, new_dir,
+                                    fr["camera_forward"]))
+        up = _rotate_between(old_dir, new_dir, fr["camera_up"])
+        up = _unit(_sub(up, [fwd[k] * _dot(up, fwd) for k in range(3)])) \
+            if _norm(_sub(up, [fwd[k] * _dot(up, fwd)
+                               for k in range(3)])) > 1e-9 \
+            else list(fr["camera_up"])
+        fr["camera_forward"] = [round(v, 6) for v in fwd]
+        fr["camera_up"] = [round(v, 6) for v in up]
+        fr["camera_pos"] = [round(v, 6) for v in fr["camera_pos"]]
+    out = dict(traj)
+    out["frames"] = frames
+    out["colliders"] = [{"aabb": list(box)} for box in boxes]
+    return out
 
 
 def standard_subject_for(tpl):
@@ -503,6 +723,12 @@ def main(argv=None):
                      help="end of the subject's path as x,y,z")
     gen.add_argument("--frames", type=int,
                      help="frame count (default: the template's)")
+    gen.add_argument("--colliders",
+                     help="JSON file with AABB colliders, either a "
+                          "list of [cx, cy, cz, sx, sy, sz] or "
+                          "{\"colliders\": [{\"aabb\": [...]}]}; the "
+                          "trajectory is corrected to avoid them "
+                          "(B-1812)")
     gen.add_argument("--fps", type=float, default=DEFAULT_FPS)
     gen.add_argument("--fov", type=float, default=DEFAULT_FOV_DEG,
                      help="vertical fov in degrees")
@@ -524,13 +750,22 @@ def main(argv=None):
                           tpl["occupancy"]))
             return 0
         if args.command == "generate":
+            colliders = None
+            if args.colliders:
+                with open(args.colliders, encoding="utf-8") as fh:
+                    raw = json.load(fh)
+                if isinstance(raw, dict):
+                    raw = raw.get("colliders", [])
+                colliders = [
+                    list(c["aabb"]) if isinstance(c, dict) else list(c)
+                    for c in raw]
             traj = generate(
                 args.template, _parse_vec(args.subject, "--subject"),
                 args.radius,
                 _parse_vec(args.subject_end, "--subject-end")
                 if args.subject_end else None,
                 frames=args.frames, fps=args.fps, fov_deg=args.fov,
-                aspect=args.aspect)
+                aspect=args.aspect, colliders=colliders)
             text = json.dumps(traj, indent=1, ensure_ascii=False)
             if args.out:
                 with open(args.out, "w", encoding="utf-8") as fh:
