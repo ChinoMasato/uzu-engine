@@ -39,8 +39,8 @@ namespace TestVersion {
 
 TEST_CASE("[Version] Engine display name") {
 	CHECK_MESSAGE(
-			String(GODOT_VERSION_NAME) == "U.ZU Engine",
-			"The engine display name (version.py `name`) should be U.ZU Engine.");
+			String(GODOT_VERSION_NAME) == "U.ZU Game Engine",
+			"The engine display name (version.py `name`) should be U.ZU Game Engine.");
 }
 
 TEST_CASE("[Version] Website points to U.ZU") {

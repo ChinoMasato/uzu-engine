@@ -23,3 +23,4 @@
 - 新ロゴはエンジン自身の SVG ラスタライザで描画して目視確認（mark／Logo.svg とも意図どおり）。
 - Python テスト 272件: 失敗4件＝従来ベースライン（test_animation、worktree に bin/ 無し）のみ。新規失敗なし。
 - エンジンのフルビルド＋全テストは push 後の CI（uzu_verify）で確認する。
+- **追補（同日、CI 失敗の修正）**: 改名直後の CI run 46209754262 で 1608/1609 pass、失敗は tests/core/test_version.cpp:41 の1件のみ — テストが version.py の `name` に旧名「U.ZU Engine」を期待していた。原因は改名時の見落とし（リードの不手際）。修正は期待値を「U.ZU Game Engine」へ。あわせて表示文字列の残存も洗い出して同ブランチで修正: About ダイアログのタイトル／メニュー／ツールチップ（3箇所）、Web シェルの alt 文言とエラーメッセージ（2箇所）、アイデンティティ検証プラグインの About 検出（2箇所）、AGENTS.md の名称（2箇所）。B-805/B-806 のコメント内の旧名と、旧アイデンティティ生成器（generate_assets.py／preview.html）の aria-label は歴史的記述のため変更せず残す。修正後の CI で再確認する。
