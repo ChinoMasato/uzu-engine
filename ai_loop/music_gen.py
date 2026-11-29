@@ -1,4 +1,4 @@
-"""Procedural stereo WAV music generator for U.ZU Engine ai_loop."""
+"""Procedural stereo WAV music generator for U.ZU Game Engine ai_loop."""
 
 from array import array
 import hashlib

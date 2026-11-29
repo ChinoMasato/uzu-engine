@@ -1,9 +1,9 @@
 short_name = "godot"
-name = "U.ZU Engine"
+name = "U.ZU Game Engine"
 major = 4
 minor = 8
 patch = 0
-status = "beta"
+status = "rc"
 module_config = ""
 website = "https://u-zu.co.jp"
 docs = "latest"

@@ -1,21 +1,46 @@
 <p align="center">
-  <img src="misc/logo/logo.png" width="400" alt="U.ZU Engine logo">
+  <img src="misc/logo/logo.png" width="400" alt="U.ZU Game Engine logo">
 </p>
 
-# U.ZU Engine
+# U.ZU Game Engine
 
-**AI エージェントによる開発に特化した、Godot のフォーク（MIT）**
+**AI エージェントと制作者が一緒にゲームを作るための、Godot のフォーク（MIT）**
 *An AI-native fork of the [Godot Engine](https://godotengine.org) (MIT), built and verified by AI agents.*
 
 ## これは何か
 
-U.ZU Engine は、ユーズ株式会社が開発する AI ネイティブなゲームエンジンです。
+U.ZU Game Engine は、ユーズ株式会社が開発する AI ネイティブなゲームエンジンです。
 憲法はひとつだけです。
 
 > 面白いゲームを作るためのエンジン。今までのゲームエンジンは作るで終わっていた。
 
 「作る → 公開 → 遊ばれる → 感想が戻る → 直す」の循環を回し続けることを、
 エンジン自体の仕事とします。
+
+## いま使えるもの
+
+- **AI から呼べる道具一式**：機能カタログ 279 エントリ（CLI 38 種、MCP 89 ツール）。
+  ゲームの生成・実行・計測・書き出しを、コマンドと構造化出力（JSON）で操作できます。
+- **自己検証プレイ**：AI が作ったゲームを自分でプレイし、到達可否・バランス・
+  決定性を数値で判定する検証スイート（設計検証、診断レポート、固定ステップ録画）。
+- **UZUUI キット＋ UI 品質ゲート**：ゲーム内 UI の部品群と、コントラスト等の
+  品質基準を数値で検査するゲート。
+- **HD-2D 表現部品**：一枚絵の 2.5D 化、チルトシフト、ポストエフェクトなど。
+- **サンプルゲーム**：『灯りの欠片』『月夜の郵便屋さん』『スターホース牧場』ミニ版
+  （`ai_loop/samples/`）。いずれも AI の実走検証を通っています。
+
+## まだ無いもの（正直な現状）
+
+- 一般向けのリリース配布はまだありません。入手方法はソースからのビルドか、
+  GitHub Actions（uzu_verify）の artifact です。
+- itch.io での公開実証は準備中です。
+- macOS 実機での表示確認が一部未完了です。
+
+## 試すには
+
+エディタ GUI は製品面として扱いません。エンジンはヘッドレス基盤として起動し、
+操作は CLI（`ai_loop/uzu.py`）と MCP サーバから行います。ビルド手順は
+通常の Godot と同じ SCons です（詳細は `AGENTS.md`）。
 
 ## 開発方式
 
@@ -32,8 +57,8 @@ U.ZU Engine は、ユーズ株式会社が開発する AI ネイティブなゲ�
 - ドット絵 × 3D の光と影「HD-2D」表現を標準機能に。
 - 公開と感想の循環への橋（Gogashare 連携）。
 
-ベースは Godot 4.8 beta（master @ 203bf0a）。開発の記録は
-[ai_loop/](ai_loop/) にすべて公開しています。
+ベースは Godot 4.8 rc（master @ 7c97c29、2026-11-29 に上流を吸収）。
+開発の記録は [ai_loop/](ai_loop/) にすべて公開しています。
 
 ---
 

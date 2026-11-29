@@ -7,7 +7,7 @@ func _enter_tree():
 func _find_menu(node):
 	if node is PopupMenu:
 		for i in range(node.get_item_count()):
-			if node.get_item_text(i).contains("About U.ZU Engine"):
+			if node.get_item_text(i).contains("About U.ZU Game Engine"):
 				return [node, node.get_item_id(i)]
 	for child in node.get_children(true):
 		var result = _find_menu(child)
@@ -16,7 +16,7 @@ func _find_menu(node):
 	return []
 
 func _find_about(node):
-	if node.get_class() == "EditorAbout" or (node is Window and node.title == "About U.ZU Engine"):
+	if node.get_class() == "EditorAbout" or (node is Window and node.title == "About U.ZU Game Engine"):
 		return node
 	for child in node.get_children(true):
 		var result = _find_about(child)

@@ -98,7 +98,7 @@ def self_test():
         with open(os.path.join(build, "game.pck"), "wb") as f:
             f.write(b"\0" * 300_000)
         with open(os.path.join(build, "README.txt"), "w") as f:
-            f.write("My game. Made with U.ZU Engine.\n")
+            f.write("My game. Made with U.ZU Game Engine.\n")
         r = check(build)
         assert not r["ok"] and {p["kind"] for p in r["problems"]} == {"engine_license_missing", "third_party_notices_missing"}, r
         add_notices(build)

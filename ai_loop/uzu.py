@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""U.ZU Engine agent tools: one cross-platform entry (BACKLOG B-801).
+"""U.ZU Game Engine agent tools: one cross-platform entry (BACKLOG B-801).
 
 Runs on Linux, Windows and macOS with Python 3.8+ and the standard library.
 The shell scripts (engine.sh, look.sh, selfplay.sh, screenshot.sh, publish.sh)

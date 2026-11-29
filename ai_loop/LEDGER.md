@@ -331,3 +331,9 @@
 - 2026-11-29 B-318 ゲーム診断レポートを統合。ai_loop/game_diagnose.py（uzu-game-diagnose/1）＋uzu.py game-diagnose／MCP game_diagnose を追加。固定シード再生×2の決定性チェックと入力なし300フレームのソーク（追補の診断フロー）を実走セクションとし、B-315設計検証・手応え・仕様差分・B-317チェックビュー・UI品質の既存判定を束ねて、文章に全セクションの判定と改善提案を並べる。hikari は overall PASS、moonpost は spec_diff の未一致 glow 4件で WARN を実走確認。詳細: iterations/2026-11-29-B-318-lead.md
 
 - 2026-11-29 B-319 固定ステップ録画を統合。ai_loop/step_record.py（uzu-step-record/1）＋uzu.py step-record／step-verify、MCP step_record／step_verify を追加。固定60fpsでリプレイを再生し、全フレームの入力と状態ハッシュに sha256 の連鎖ハッシュを付けて改竄検出可能な検証記録にする。見本ゲームで録画300フレーム→再現照合 ok、フレーム100の改竄をオフライン鎖チェックで特定。あわせて B-318 のイベント名収集（name→id→type）を修正。詳細: iterations/2026-11-29-B-319-lead.md
+
+- 2026-11-29 上流吸収（B-106 の本番実施）: godotengine/godot master 7c97c297793（2026-11-26、4.8 beta → rc）を ai-native へ取り込み。rehearsal/upstream-2026-11-29 で予行し、競合0件・CI（uzu_verify run 46203280930）success・Python 272件はベースラインのみを確認してから fast-forward で本番反映。version.py は U.ZU Engine の名称と website を保持。詳細: iterations/2026-11-29-upstream-rehearsal-2.md
+
+- 2026-11-29 改名＋新ロゴを統合: 製品名を U.ZU Engine から **U.ZU Game Engine** へ（検索で推論エンジン trymirai/uzu の中核クレート uzu-engine と衝突するため）。ロゴは会社アイデンティティの金属渦から、藍タイル＋クリームのU＋金の点のフラットな製品マークへ刷新し、スプラッシュ／エディタアイコン／Windows ICO まで反映（macOS icns は旧マークのまま、B-109 と一緒に再生成する）。README には「いま使えるもの／まだ無いもの」の正直な区分と現在のベース（4.8 rc）を明記。リポジトリ名と内部識別子は互換のため不変。詳細: iterations/2026-11-29-rename-game-engine-lead.md
+
+- 2026-11-29 改名の CI 失敗を修正: 直後の CI で test_version.cpp の1件だけ失敗（テストが旧名「U.ZU Engine」を期待）。期待値を新名へ修正し、あわせて About 表示・Web シェル文言・アイデンティティ検証プラグイン・AGENTS.md の残存旧名も同ブランチで修正。詳細: iterations/2026-11-29-rename-game-engine-lead.md（追補）。
