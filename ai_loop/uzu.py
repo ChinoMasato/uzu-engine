@@ -1673,7 +1673,9 @@ def asset_recipe_cmd(project, args):
         sys.path.insert(0, HERE)
     import asset_recipe
 
-    action = opt(args, "action") or project
+    # main() abspath()es the positional slot, so the CLI subcommand
+    # arrives as a path whose basename is the subcommand.
+    action = opt(args, "action") or os.path.basename(project)
     positional = [a for a in args if not a.startswith("--")]
     caps_text = opt(args, "caps")
     try:
@@ -1725,7 +1727,7 @@ def manga_direction_cmd(project, args):
     import manga_direction
     import pathutil
 
-    action = opt(args, "action") or project
+    action = opt(args, "action") or os.path.basename(project)
     positional = [a for a in args if not a.startswith("--")]
     try:
         if action == "list":

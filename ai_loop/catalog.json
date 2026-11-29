@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 44,
+  "cli": 46,
   "command": 72,
-  "mcp": 95,
+  "mcp": 97,
   "preset": 7,
-  "script": 63,
+  "script": 65,
   "class": 16,
-  "total": 297
+  "total": 303
  },
  "entries": [
   {
@@ -23,6 +23,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py anim <project> motion|align [options]"
+  },
+  {
+   "name": "asset-recipe",
+   "kind": "cli",
+   "description": "asset recipes (uzu-asset-recipe/1, B-1804): which external tool to call for a texture / image / model / sound, with what prompt and post-processing, routed by agent capability",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py asset-recipe list [--kind <kind>] [--caps a,b] | show <recipe-id> | plan <kind> [--caps a,b] [--param k=v ...]"
   },
   {
    "name": "audio-check",
@@ -311,6 +324,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py look <project> <command> [options]"
+  },
+  {
+   "name": "manga-direction",
+   "kind": "cli",
+   "description": "manga direction kit (uzu-manga-direction/1, B-1808): effect catalog, sequence validation, per-frame plan expansion and the visual-check exclude rectangles a sequence declares",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py manga-direction list | validate <sequence.json> | plan <sequence.json> [--out <plan.json>] [--exclude-out <rects.json>]"
   },
   {
    "name": "map",
@@ -1759,6 +1785,24 @@
    }
   },
   {
+   "name": "asset_recipe",
+   "kind": "mcp",
+   "description": "Asset recipes (uzu-asset-recipe/1, B-1804): for a needed asset kind (texture / image / model / sfx / bgm), returns the declared recipe -- which external tool to call, the fully composed prompt (pass it on verbatim, never summarised), the post-processing, import destination, verification and licence notes -- routed by the agent capability profile (B-404): action=list lists recipes annotated with availability, action=show returns one recipe, action=plan picks the recipe for a kind and fills its parameters.",
+   "tags": [
+    "asset",
+    "asset-recipe",
+    "mcp",
+    "recipe"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "asset-recipe",
+    "command": ""
+   }
+  },
+  {
    "name": "assets_import",
    "kind": "mcp",
    "description": "Import (or reimport) the project's assets: textures, sounds, models.",
@@ -2424,6 +2468,24 @@
    "maps_to": {
     "tool": "look",
     "command": "water"
+   }
+  },
+  {
+   "name": "manga_direction",
+   "kind": "mcp",
+   "description": "Manga direction kit (uzu-manga-direction/1, B-1808): the effect catalog (speed lines, impact frame with hit-stop, panel transitions, effect lines, onomatopoeia, screen shake) declared as data with parameter specs and disturbance declarations. action=list returns the catalog; action=validate checks a sequence spec; action=plan expands a sequence into the per-frame driver plan and can write the visual-check exclude rectangles the sequence declares (its intent flags, so intentional flashes are not read as flicker defects).",
+   "tags": [
+    "direction",
+    "manga",
+    "manga-direction",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "manga-direction",
+    "command": ""
    }
   },
   {
@@ -3499,6 +3561,18 @@
    "fallback": null
   },
   {
+   "name": "asset_recipe",
+   "kind": "script",
+   "description": "Asset recipes: how an agent makes a game asset (BACKLOG B-1804).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/asset_recipe.py",
+   "required_capabilities": [],
+   "fallback": "Recipes are data: a recipe whose capabilities the profile lacks is returned marked unavailable, with the fallback recipe for the same kind named."
+  },
+  {
    "name": "audio_check",
    "kind": "script",
    "description": "Mechanical checks for game audio files (BACKLOG B-1111).",
@@ -3837,6 +3911,18 @@
    "source": "ai_loop/make_catalog.py",
    "required_capabilities": [],
    "fallback": null
+  },
+  {
+   "name": "manga_direction",
+   "kind": "script",
+   "description": "Manga-style direction kit: declarations and intent flags (B-1808).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/manga_direction.py",
+   "required_capabilities": [],
+   "fallback": "Declarations and plans are data; the engine driver that renders them is a separate piece of work."
   },
   {
    "name": "map_tool",
