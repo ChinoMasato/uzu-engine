@@ -157,7 +157,7 @@ func _ready() -> void:
 	_built = true
 	_loading_layer.queue_free()
 	UZUTelemetry.checkpoint("start")
-	_set_objective("村に落ちた灯りの欠片を集めよう（0/3）")
+	_set_objective(HikariLang.t("objective_gather") % 0)
 
 ## A plain progress note shown while the village builds in steps. Built
 ## before anything heavy, updated between steps, freed once the HUD is
@@ -279,7 +279,7 @@ func _build_hand_placed() -> void:
 	lantern_light.light_energy = 0.0
 	lantern_light.omni_range = 7.0
 	add_child(lantern_light)
-	interactables.append({"pos": lantern_pos, "kind": "lantern", "id": "lantern", "label": "E： ランタンに灯す", "node": null})
+	interactables.append({"pos": lantern_pos, "kind": "lantern", "id": "lantern", "label": HikariLang.t("prompt_lantern"), "node": null})
 
 	# Crates on the pond shore; one shard sits by them.
 	var crate_y := _ground_height(7.2, -0.8)
@@ -294,15 +294,15 @@ func _build_hand_placed() -> void:
 	UZULook.add_blob_shadow(player, 0.5)
 
 	# NPCs.
-	_npc("npc_red", Vector3(2.2, _ground_height(2.2, -7.6) + 0.72, -7.6), "村長", [
-		"おお、旅の子か。村の灯りが消えて三日になる。",
-		"灯りの欠片が三つ、村に落ちたんじゃ。光っておるから分かるはず。",
-		"集めたら祠のランタンに戻しておくれ。祭りが開ける。"])
-	_npc("npc_green", Vector3(6.8, _ground_height(6.8, 2.6) + 0.72, 2.6), "ミドリ", [
-		"池のほとりで何か光ってたよ。水辺は足元に気をつけてね。"])
-	_npc("npc_purple", Vector3(-4.6, _ground_height(-4.6, 0.8) + 0.72, 0.8), "スミレ", [
-		"木の陰って暗いけど、よーく見ると光るものがあるんだ。",
-		"北西の大きな木の裏、あやしいと思うなあ。"])
+	_npc("npc_red", Vector3(2.2, _ground_height(2.2, -7.6) + 0.72, -7.6), HikariLang.t("elder_name"), [
+		HikariLang.t("elder_1"),
+		HikariLang.t("elder_2"),
+		HikariLang.t("elder_3")])
+	_npc("npc_green", Vector3(6.8, _ground_height(6.8, 2.6) + 0.72, 2.6), HikariLang.t("midori_name"), [
+		HikariLang.t("midori_1")])
+	_npc("npc_purple", Vector3(-4.6, _ground_height(-4.6, 0.8) + 0.72, 0.8), HikariLang.t("sumire_name"), [
+		HikariLang.t("sumire_1"),
+		HikariLang.t("sumire_2")])
 
 	# Light shards. The tree shard hides behind the big tree north-west of
 	# the shrine — hidden is the design (Sumire's hint says so), but the
@@ -610,7 +610,7 @@ func _npc(texture_name: String, pos: Vector3, npc_name: String, lines: Array) ->
 	var s := _sprite("res://art/" + texture_name + ".png", pos)
 	s.name = "NPC_" + npc_name
 	obstacles.append({"pos": Vector2(pos.x, pos.z), "r": 0.5})
-	interactables.append({"pos": pos, "kind": "npc", "id": npc_name, "label": "E： 話す", "node": s, "lines": lines, "npc_name": npc_name})
+	interactables.append({"pos": pos, "kind": "npc", "id": npc_name, "label": HikariLang.t("prompt_talk"), "node": s, "lines": lines, "npc_name": npc_name})
 
 ## A light shard. The glow light and the ember emitter normally sit on the
 ## sprite; a shard hidden behind scenery (the tree shard, below) instead
@@ -629,7 +629,7 @@ func _shard(id: String, pos: Vector3, glow_energy := 0.8, glow_range := 2.4, glo
 	var sparkles := UZULook.create_particles(UZULook.PARTICLES_EMBERS, ember_box)
 	sparkles.position = pos + Vector3(0, ember_lift, 0)
 	add_child(sparkles)
-	interactables.append({"pos": pos, "kind": "shard", "id": id, "label": "E： 欠片を拾う", "node": s, "glow": glow, "sparkles": sparkles})
+	interactables.append({"pos": pos, "kind": "shard", "id": id, "label": HikariLang.t("prompt_pickup"), "node": s, "glow": glow, "sparkles": sparkles})
 
 ## Web builds run on WebGL through the Compatibility renderer, where the
 ## full-window resolution and the village-wide shadow map dominate the cost.
@@ -727,8 +727,9 @@ func _update_interactable() -> void:
 		_fit(prompt_panel)
 		prompt_panel.position = Vector2(-prompt_panel.size.x / 2.0, -128)
 	if touch_controls:
-		# The touch button mirrors the prompt, without the keyboard key.
-		touch_controls.set_interact_text(label.trim_prefix("E： "))
+		# The touch button mirrors the prompt, without the keyboard key
+		# (either language's prefix).
+		touch_controls.set_interact_text(label.trim_prefix("E： ").trim_prefix("E: "))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _built:
@@ -802,15 +803,15 @@ func _collect_shard(it: Dictionary) -> void:
 		UZUUIJuice.play_motion(icon, "press")
 		UZUUIJuice.hover_pulse(hud_panel, 0.6, 0.25)
 	if shards >= 3:
-		_set_objective("祠のランタンに欠片を戻そう")
+		_set_objective(HikariLang.t("objective_return"))
 	else:
-		_set_objective("村に落ちた灯りの欠片を集めよう（%d/3）" % shards)
+		_set_objective(HikariLang.t("objective_gather") % shards)
 
 func _touch_lantern() -> void:
 	if cleared:
 		return
 	if shards < 3:
-		_open_dialogue("ランタン", ["まだ暗い。欠片が %d つ足りない。" % (3 - shards)])
+		_open_dialogue(HikariLang.t("lantern_name"), [HikariLang.t("lantern_missing") % (3 - shards)])
 		return
 	cleared = true
 	lantern_glow = 1.0
@@ -826,9 +827,9 @@ func _touch_lantern() -> void:
 	var fireflies := UZULook.create_particles(UZULook.PARTICLES_FIREFLIES, Vector3(9, 2.5, 9))
 	fireflies.position = Vector3(0, 1.2, -6.5)
 	add_child(fireflies)
-	_set_objective("村に灯りが戻った！")
+	_set_objective(HikariLang.t("objective_cleared"))
 	await get_tree().create_timer(1.4).timeout
-	clear_text.text = "村に灯りが戻った！\nクリア時間 %d 分 %d 秒\n\n遊んでくれてありがとう。" % [int(play_seconds) / 60, int(play_seconds) % 60]
+	clear_text.text = HikariLang.t("clear_text") % [int(play_seconds) / 60, int(play_seconds) % 60]
 	_fit(clear_panel)
 	# Centre on the PRESET_CENTER anchor point via offsets. position is a
 	# parent-space coordinate, so position = -size / 2 parked the panel in
@@ -898,7 +899,7 @@ func _build_ui() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	hud_box.add_child(row)
-	row.add_child(_label("灯りの欠片", 20))
+	row.add_child(_label(HikariLang.t("hud_title"), 20))
 	# Shard icons, not a segmented gauge (B-1315): the gauge's segments
 	# rendered as tofu blocks in the subset font. Each icon is the shard
 	# sprite itself, dimmed until collected.
@@ -921,7 +922,7 @@ func _build_ui() -> void:
 	hud_objective = _label("", 17)
 	hud_box.add_child(hud_objective)
 
-	help_label = _label("矢印 / WASD： 移動　E： 話す・拾う・灯す", 15)
+	help_label = _label(HikariLang.t("help"), 15)
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(18, -32)
 	help_label.size = Vector2(480, 22)

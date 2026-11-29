@@ -44,12 +44,15 @@ func _style_title_overlay(ui: Control) -> void:
 		for c in plaque.find_children("*", "Label", true, false):
 			labels.append(c as Label)
 		if labels.size() >= 1:
+			labels[0].text = HikariLang.t("title")
 			_style_logo_label(labels[0], TITLE_GOLD, 10)
 		if labels.size() >= 2:
+			labels[1].text = HikariLang.t("subtitle")
 			_style_logo_label(labels[1], SUBTITLE_COLOR, 5)
 	var hint := ui.get_node_or_null("Hint")
 	if hint:
 		for c in hint.find_children("*", "Label", true, false):
+			(c as Label).text = HikariLang.t("hint")
 			_style_logo_label(c as Label, HINT_COLOR, 5)
 
 func _ready() -> void:
@@ -84,7 +87,7 @@ func _ready() -> void:
 		# The generated scene is committed next to its spec; this is only a
 		# guard so the title never comes up blank.
 		var title := Label.new()
-		title.text = "灯りの欠片"
+		title.text = HikariLang.t("title")
 		title.add_theme_font_override("font", FONT)
 		title.add_theme_font_size_override("font_size", 64)
 		_style_logo_label(title, TITLE_GOLD, 10)
