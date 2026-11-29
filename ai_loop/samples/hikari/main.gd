@@ -304,8 +304,13 @@ func _build_hand_placed() -> void:
 		"木の陰って暗いけど、よーく見ると光るものがあるんだ。",
 		"北西の大きな木の裏、あやしいと思うなあ。"])
 
-	# Light shards.
-	_shard("shard_tree", Vector3(-4.9, _ground_height(-4.9, -8.6) + 0.55, -8.6))
+	# Light shards. The tree shard hides behind the big tree north-west of
+	# the shrine — hidden is the design (Sumire's hint says so), but the
+	# elder promises "they glow, you'll know them", so its light must leak:
+	# a stronger, wider glow offset toward the trunk (the pool spills out
+	# from under the canopy and the trunk's rim catches the light) and
+	# embers rising past the foliage's edge (owner report, 2026-11-29).
+	_shard("shard_tree", Vector3(-5.6, _ground_height(-5.6, -8.3) + 0.55, -8.3), 1.2, 3.2, Vector3(0.3, 0.7, 1.0), Vector3(0.9, 2.8, 0.9), 0.6)
 	_shard("shard_pond", Vector3(7.6, _ground_height(7.6, 6.4) + 0.55, 6.4))
 	_shard("shard_crate", Vector3(6.1, _ground_height(6.1, 0.6) + 0.55, 0.6))
 
@@ -607,18 +612,22 @@ func _npc(texture_name: String, pos: Vector3, npc_name: String, lines: Array) ->
 	obstacles.append({"pos": Vector2(pos.x, pos.z), "r": 0.5})
 	interactables.append({"pos": pos, "kind": "npc", "id": npc_name, "label": "E： 話す", "node": s, "lines": lines, "npc_name": npc_name})
 
-func _shard(id: String, pos: Vector3) -> void:
+## A light shard. The glow light and the ember emitter normally sit on the
+## sprite; a shard hidden behind scenery (the tree shard, below) instead
+## gets a stronger light offset toward the occluder and a taller ember
+## column, so the light betrays it while the body stays hidden.
+func _shard(id: String, pos: Vector3, glow_energy := 0.8, glow_range := 2.4, glow_offset := Vector3.ZERO, ember_box := Vector3(0.6, 0.8, 0.6), ember_lift := 0.0) -> void:
 	var s := _sprite("res://art/shard.png", pos)
 	s.name = id
 	s.pixel_size = 0.05
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.55, 0.9, 1.0)
-	glow.light_energy = 0.8
-	glow.omni_range = 2.4
-	glow.position = pos
+	glow.light_energy = glow_energy
+	glow.omni_range = glow_range
+	glow.position = pos + glow_offset
 	add_child(glow)
-	var sparkles := UZULook.create_particles(UZULook.PARTICLES_EMBERS, Vector3(0.6, 0.8, 0.6))
-	sparkles.position = pos
+	var sparkles := UZULook.create_particles(UZULook.PARTICLES_EMBERS, ember_box)
+	sparkles.position = pos + Vector3(0, ember_lift, 0)
 	add_child(sparkles)
 	interactables.append({"pos": pos, "kind": "shard", "id": id, "label": "E： 欠片を拾う", "node": s, "glow": glow, "sparkles": sparkles})
 
