@@ -138,6 +138,20 @@ TOOLS = {
         },
         ["record"],
     ),
+    "motion_check": (
+        "motion-check",
+        "",
+        "Animation quality check for a GLB clip (uzu-motion-check/1, B-1801), standard library only: per-joint angular jerk outliers (median + 5 sigma of the rotation-vector jerk), foot skating measured as deviation from each foot's own contact reference velocity (zero for root motion, belt speed for in-place cycles; raw contact travel is reported alongside), loop seam pose/velocity gaps, and ground penetration. Returns findings per category and a pass/warn/fail verdict.",
+        {
+            "model": _str("Path to the .glb with the animation"),
+            "anim": _str("Animation name (default: first clip)"),
+            "fps": _str("Sampling rate (default 30)"),
+            "feet": _str("Comma-separated foot bone names (default: name pattern)"),
+            "ground": _str("Ground Y override (default: highest foot floor)"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["model"],
+    ),
     "music_generate": (
         "music-gen",
         "",

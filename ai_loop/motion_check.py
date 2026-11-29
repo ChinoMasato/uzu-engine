@@ -461,35 +461,62 @@ def check_jerk(clip, targets):
 
 
 def check_foot_slide(clip, feet, contact_band, slide_speed):
-    """(b) Horizontal movement of a foot while it is in contact."""
+    """(b) Foot skating: irregular horizontal movement while in contact.
+
+    Raw contact travel cannot be the metric: in an in-place locomotion
+    cycle a planted foot sweeps backward at the treadmill (belt) speed
+    by design, and in a root-motion clip it should not move at all.
+    Both cases are captured by measuring the deviation from the foot's
+    own reference velocity -- the component-wise median of its contact
+    step velocities (near zero for root motion, the belt velocity for
+    in-place cycles). One exception: a foot in contact for ~the whole
+    clip has no gait cycle, so sustained translation is a drag and the
+    reference is zero.
+    """
     findings = []
     total_slide = 0.0
+    total_travel = 0.0
     fps = clip.fps
+    steps_total = max(1, clip.frame_count - 1)
     for idx in feet:
         ys = [clip.positions[f][idx][1] for f in range(clip.frame_count)]
         floor = min(ys)
-        slide = 0.0
-        max_speed = 0.0
-        bad_frames = []
+        steps = []   # (frame, dx, dz) for steps fully inside the band
         for f in range(clip.frame_count - 1):
             if ys[f] > floor + contact_band or ys[f + 1] > floor + contact_band:
                 continue
             x0, _y0, z0 = clip.positions[f][idx]
             x1, _y1, z1 = clip.positions[f + 1][idx]
-            step = math.hypot(x1 - x0, z1 - z0)
-            speed = step * fps
-            max_speed = max(max_speed, speed)
-            if speed > slide_speed:
-                slide += step
+            steps.append((f, x1 - x0, z1 - z0))
+        if not steps:
+            continue
+        travel = sum(math.hypot(dx, dz) for _f, dx, dz in steps)
+        total_travel += travel
+        if len(steps) >= 0.85 * steps_total:
+            ref = (0.0, 0.0)
+        else:
+            ref = (_median([dx * fps for _f, dx, _dz in steps]),
+                   _median([dz * fps for _f, _dx, dz in steps]))
+        slide = 0.0
+        max_dev_speed = 0.0
+        bad_frames = []
+        for f, dx, dz in steps:
+            dev = math.hypot(dx - ref[0] / fps, dz - ref[1] / fps)
+            dev_speed = dev * fps
+            max_dev_speed = max(max_dev_speed, dev_speed)
+            if dev_speed > slide_speed:
+                slide += dev
                 bad_frames.append(f)
         total_slide += slide
         if slide > 0.0 and len(findings) < MAX_FINDINGS:
             findings.append({
                 "foot": clip.node_name(idx), "node": idx,
                 "slide_m": round(slide, 4),
-                "max_speed_m_s": round(max_speed, 3),
+                "contact_travel_m": round(travel, 4),
+                "ref_speed_m_s": round(math.hypot(ref[0], ref[1]), 3),
+                "max_dev_speed_m_s": round(max_dev_speed, 3),
                 "frames": _frame_ranges(bad_frames)})
-    return findings, total_slide
+    return findings, total_slide, total_travel
 
 
 def check_loop_seam(clip, targets):
@@ -571,7 +598,7 @@ def check_glb(path, anim_index=0, anim_name=None, fps=DEFAULT_FPS,
     feet = find_feet(clip.gltf, feet_names)
 
     jerk_findings, max_jerk = check_jerk(clip, targets)
-    slide_findings, total_slide = check_foot_slide(
+    slide_findings, total_slide, total_travel = check_foot_slide(
         clip, feet, contact_band, slide_speed)
     seam, seam_max_deg = check_loop_seam(clip, targets)
     ground_level = resolve_ground(clip, feet, ground)
@@ -605,6 +632,7 @@ def check_glb(path, anim_index=0, anim_name=None, fps=DEFAULT_FPS,
         "summary": {
             "max_jerk_rad_s3": round(max_jerk, 2),
             "total_slide_m": round(total_slide, 4),
+            "total_contact_travel_m": round(total_travel, 4),
             "max_seam_rot_diff_deg": seam_max_deg,
             "max_penetration_m": round(max_depth, 4)},
         "verdict": verdict}
@@ -631,9 +659,11 @@ def format_summary(report):
                         finding["max_jerk_rad_s3"],
                         finding["threshold_rad_s3"]))
     for finding in report["findings"]["foot_slide"]:
-        lines.append("  slide: %s %.3f m (max %.2f m/s) frames %s"
+        lines.append("  slide: %s %.3f m deviation (contact travel %.3f m, "
+                     "ref %.2f m/s) frames %s"
                      % (finding["foot"], finding["slide_m"],
-                        finding["max_speed_m_s"], finding["frames"]))
+                        finding["contact_travel_m"], finding["ref_speed_m_s"],
+                        finding["frames"]))
     for finding in report["findings"]["penetration"]:
         lines.append("  penetration: %s %.3f m deep, frames %s"
                      % (finding["foot"], finding["max_depth_m"],
