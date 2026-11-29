@@ -201,3 +201,4 @@
 | B-1227 spec-diff 候補ゲート分離 | リード（Gemini 生成は不採用） | agent/b-1227-gemini | ai_loop/spec_diff.py | 反映済み | 2026-11-28 |
 | B-1229 歩行可能帯の推定改善 | Gemini 4 (AI Studio)＋リード | agent/b-1229-gemini | ai_loop/image_scene.py | 反映済み | 2026-11-28 |
 | B-1810 ボーン・リグ妥当性チェック | リード | agent/b-1810-lead | ai_loop/rig_check.py・ai_loop/uzu.py・ai_loop/mcp_server.py | 反映済み | 2026-11-29 |
+| B-1803 音の知覚寄りチェック（audio-percept） | Muse (sub) | agent/b-1803-audio | ai_loop/audio_percept.py（新規）, ai_loop/tests/test_audio_percept.py（新規）, ai_loop/iterations/ | 作業中 | 2026-11-29 |
