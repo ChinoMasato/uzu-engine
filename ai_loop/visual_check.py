@@ -292,8 +292,15 @@ def check_flicker(stats_list, excludes=None):
     """(a) Rapid back-and-forth oscillation of grid-cell luminance.
 
     Each cell series is detrended with a centred moving average; the
-    residual must both swing widely and reverse its slope at least
-    FLICKER_MIN_REVERSALS times. Drift and one-off cuts do neither.
+    residual must both swing widely and reverse direction at least
+    FLICKER_MIN_REVERSALS times, where a reversal only counts when
+    the residual retraces at least half the peak amplitude from its
+    last extreme (hysteresis peak counting). Drift does neither, and
+    a one-off scene cut -- whose detrended residual steps once and
+    then only wiggles with rendering noise far below the hysteresis
+    band -- does not count either (verified on a real title-to-game
+    capture: a naive slope-sign count fired on the cut, the
+    hysteresis count does not).
     Returns (findings, worst_amplitude)."""
     findings = []
     worst = 0.0
@@ -314,15 +321,28 @@ def check_flicker(stats_list, excludes=None):
                 trend = sum(series[lo:hi]) / (hi - lo)
                 residual.append(series[t] - trend)
             amp = max(abs(v) for v in residual)
+            band = 0.5 * amp
             reversals = 0
-            prev_sign = 0
-            for t in range(n - 1):
-                d = residual[t + 1] - residual[t]
-                sign = 1 if d > 0 else (-1 if d < 0 else 0)
-                if sign and prev_sign and sign != prev_sign:
-                    reversals += 1
-                if sign:
-                    prev_sign = sign
+            extreme = residual[0]
+            direction = 0
+            for v in residual[1:]:
+                if direction == 0:
+                    if v > extreme:
+                        extreme, direction = v, 1
+                    elif v < extreme:
+                        extreme, direction = v, -1
+                elif direction == 1:
+                    if v > extreme:
+                        extreme = v
+                    elif extreme - v >= band:
+                        reversals += 1
+                        extreme, direction = v, -1
+                else:
+                    if v < extreme:
+                        extreme = v
+                    elif v - extreme >= band:
+                        reversals += 1
+                        extreme, direction = v, 1
             if reversals >= FLICKER_MIN_REVERSALS and amp >= FLICKER_AMP_WARN:
                 worst = max(worst, amp)
                 if len(findings) < MAX_FINDINGS:

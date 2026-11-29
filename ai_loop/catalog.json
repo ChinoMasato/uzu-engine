@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 40,
+  "cli": 41,
   "command": 72,
-  "mcp": 91,
+  "mcp": 92,
   "preset": 7,
-  "script": 59,
+  "script": 60,
   "class": 16,
-  "total": 285
+  "total": 288
  },
  "entries": [
   {
@@ -534,6 +534,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py ui-quality [--probe probe.json] [--engine PATH] [--theme wafu] [--image shot.png] [--region x,y,w,h] [--texture-image sheet.png] [--texture-region x,y,w,h] [--out report.json]"
+  },
+  {
+   "name": "visual-check",
+   "kind": "cli",
+   "description": "screen perceptual quality (uzu-visual-check/1, B-1802): temporal flicker per grid cell (drift-robust), reference similarity (structure + colour), information density and contrast floors",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py visual-check <frames-dir> [--reference <png>] [--exclude <rects.json>] [--out <report.json>]"
   },
   {
    "name": "action-add",
@@ -3248,6 +3261,24 @@
    }
   },
   {
+   "name": "visual_check",
+   "kind": "mcp",
+   "description": "Screen perceptual quality check over screenshot frames (uzu-visual-check/1, B-1802), standard library only (own PNG decoder): temporal flicker per grid cell after detrending (scene cuts and slow drift do not count; rectangles of intentional effects can be excluded), similarity to a reference frame from grid luminance structure plus colour histogram (with suspected missing-element cells), and information density / contrast floors. Input is a directory of frame PNGs or a single PNG. Returns findings and a pass/warn/fail verdict.",
+   "tags": [
+    "check",
+    "mcp",
+    "visual",
+    "visual-check"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "visual-check",
+    "command": ""
+   }
+  },
+  {
    "name": "biome_desert",
    "kind": "preset",
    "description": "A desert biome as pure data (B-1219 stage 2): a UZUWorldGen nature spec in a file -- dry plains, no water, no trees, no snow, more rocks, sand-coloured ground. Feed it as-is: uzu.py map <project> nature --spec ai_loop/presets/map/biome_desert.json (keys starting with _ are metadata and are dropped by the map tool). Regional difference lives in data like this, never in generator code.",
@@ -4049,6 +4080,18 @@
     "script"
    ],
    "source": "ai_loop/verify_changed.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "visual_check",
+   "kind": "script",
+   "description": "Perceptual visual quality checks on rendered frames (BACKLOG B-1802).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/visual_check.py",
    "required_capabilities": [],
    "fallback": null
   },

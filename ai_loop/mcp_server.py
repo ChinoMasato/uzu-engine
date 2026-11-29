@@ -164,6 +164,18 @@ TOOLS = {
         },
         ["model"],
     ),
+    "visual_check": (
+        "visual-check",
+        "",
+        "Screen perceptual quality check over screenshot frames (uzu-visual-check/1, B-1802), standard library only (own PNG decoder): temporal flicker per grid cell after detrending (scene cuts and slow drift do not count; rectangles of intentional effects can be excluded), similarity to a reference frame from grid luminance structure plus colour histogram (with suspected missing-element cells), and information density / contrast floors. Input is a directory of frame PNGs or a single PNG. Returns findings and a pass/warn/fail verdict.",
+        {
+            "source": _str("Directory of frame PNGs, or one PNG"),
+            "reference": _str("Reference PNG to compare against (optional)"),
+            "exclude": _str("JSON list of normalized rectangles to exclude from flicker checks (optional)"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["source"],
+    ),
     "music_generate": (
         "music-gen",
         "",
