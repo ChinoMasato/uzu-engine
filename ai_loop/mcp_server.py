@@ -207,6 +207,31 @@ TOOLS = {
         },
         ["source"],
     ),
+    "asset_recipe": (
+        "asset-recipe",
+        "",
+        "Asset recipes (uzu-asset-recipe/1, B-1804): for a needed asset kind (texture / image / model / sfx / bgm), returns the declared recipe -- which external tool to call, the fully composed prompt (pass it on verbatim, never summarised), the post-processing, import destination, verification and licence notes -- routed by the agent capability profile (B-404): action=list lists recipes annotated with availability, action=show returns one recipe, action=plan picks the recipe for a kind and fills its parameters.",
+        {
+            "action": _str("list, show or plan"),
+            "kind": _str("Asset kind for list/plan: texture, image, model, sfx or bgm"),
+            "recipe_id": _str("Recipe id for show (passed positionally)"),
+            "caps": _str("Capability profile, comma-separated (e.g. image_gen,browser)"),
+            "params": _str("JSON object of plan parameters (subject, project, name, ...)"),
+        },
+        ["action"],
+    ),
+    "manga_direction": (
+        "manga-direction",
+        "",
+        "Manga direction kit (uzu-manga-direction/1, B-1808): the effect catalog (speed lines, impact frame with hit-stop, panel transitions, effect lines, onomatopoeia, screen shake) declared as data with parameter specs and disturbance declarations. action=list returns the catalog; action=validate checks a sequence spec; action=plan expands a sequence into the per-frame driver plan and can write the visual-check exclude rectangles the sequence declares (its intent flags, so intentional flashes are not read as flicker defects).",
+        {
+            "action": _str("list, validate or plan"),
+            "source": _str("Path to the sequence JSON (validate/plan)"),
+            "out": _str("Write the plan JSON to this path"),
+            "exclude_out": _str("Write the visual-check exclude rectangles JSON to this path"),
+        },
+        ["action"],
+    ),
     "music_generate": (
         "music-gen",
         "",

@@ -93,6 +93,14 @@ or through ai_loop\\windows\\uzu.bat.
                   occupancy, wall/terrain penetration and occlusion against
                   declared colliders, excessive rotation and shake, target-loss
                   intervals over a recorded camera trajectory
+  uzu.py asset-recipe list [--kind <kind>] [--caps a,b] | show <recipe-id> | plan <kind> [--caps a,b] [--param k=v ...]
+                  asset recipes (uzu-asset-recipe/1, B-1804): which external
+                  tool to call for a texture / image / model / sound, with
+                  what prompt and post-processing, routed by agent capability
+  uzu.py manga-direction list | validate <sequence.json> | plan <sequence.json> [--out <plan.json>] [--exclude-out <rects.json>]
+                  manga direction kit (uzu-manga-direction/1, B-1808): effect
+                  catalog, sequence validation, per-frame plan expansion and
+                  the visual-check exclude rectangles a sequence declares
   uzu.py music-gen <project> [--preset NAME] [--seed N] [--bars N] [--all] [--out <dir>]
   uzu.py debug-capture <project> <sequence.json> [--out <dir>] [--every N] [--log <play.jsonl>] [--seed N]
                   generate procedural BGM WAVs (uzu-music/1, B-1110)
@@ -1653,6 +1661,110 @@ def camera_check_cmd(project, args):
     except (OSError, ValueError, KeyError) as e:
         raise ToolError(str(e), command="camera-check")
 
+
+
+def asset_recipe_cmd(project, args):
+    """Asset recipes (B-1804, see ai_loop/asset_recipe.py). CLI: the
+    subcommand (list / show / plan) is the positional slot and the
+    target follows it. MCP: --action, --kind / --recipe_id carry the
+    same information. [--caps a,b] [--param k=v ...]
+    [--params <json>]. Pure Python."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import asset_recipe
+
+    action = opt(args, "action") or project
+    positional = [a for a in args if not a.startswith("--")]
+    caps_text = opt(args, "caps")
+    try:
+        profile = asset_recipe.agent_caps.parse_caps(caps_text) \
+            if caps_text else ()
+        params = {}
+        i = 0
+        while i < len(args):
+            if args[i] == "--param" and i + 1 < len(args):
+                key, _, value = args[i + 1].partition("=")
+                params[key] = value
+                i += 2
+            else:
+                i += 1
+        if opt(args, "params"):
+            params.update(json.loads(opt(args, "params")))
+        if action == "list":
+            return {"format": asset_recipe.FORMAT,
+                    "profile": sorted(profile),
+                    "recipes": asset_recipe.list_recipes(
+                        opt(args, "kind") or None, profile)}
+        if action == "show":
+            target = opt(args, "recipe_id") or \
+                (positional[0] if positional else None)
+            if target:
+                return {"format": asset_recipe.FORMAT,
+                        "recipe": asset_recipe.get_recipe(target,
+                                                          profile)}
+        if action == "plan":
+            target = opt(args, "kind") or \
+                (positional[0] if positional else None)
+            if target:
+                return asset_recipe.plan(target, profile, params)
+        raise ToolError("asset-recipe needs list | show <id> | "
+                        "plan <kind>", command="asset-recipe")
+    except (asset_recipe.RecipeError, asset_recipe.agent_caps.CapsError,
+            ValueError) as e:
+        raise ToolError(str(e), command="asset-recipe")
+
+
+def manga_direction_cmd(project, args):
+    """Manga direction kit (B-1808, see ai_loop/manga_direction.py).
+    CLI: the subcommand (list / validate / plan) is the positional
+    slot and the sequence follows it. MCP: --action and --source
+    carry the same information. [--out <plan.json>]
+    [--exclude-out <rects.json>]. Pure Python."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import manga_direction
+    import pathutil
+
+    action = opt(args, "action") or project
+    positional = [a for a in args if not a.startswith("--")]
+    try:
+        if action == "list":
+            return {"format": manga_direction.FORMAT,
+                    "effects": [
+                        {"id": k, "name_ja": v["name_ja"],
+                         "name_en": v["name_en"],
+                         "disturbance": v["disturbance"]}
+                        for k, v in manga_direction.EFFECTS.items()]}
+        source_arg = opt(args, "source") or \
+            (positional[0] if positional else None)
+        if not source_arg:
+            raise ToolError("manga-direction needs a sequence",
+                            command="manga-direction")
+        source = source_arg
+        if not os.path.exists(source):
+            source = pathutil.resolve_input_path(".", source_arg)["path"]
+        seq = manga_direction.load_sequence(source)
+        if action == "validate":
+            _events, warnings = manga_direction.validate_sequence(seq)
+            return {"format": manga_direction.FORMAT, "valid": True,
+                    "warnings": warnings}
+        if action == "plan":
+            plan = manga_direction.build_plan(seq)
+            out_path = opt(args, "out")
+            if out_path:
+                with open(out_path, "w", encoding="utf-8") as f:
+                    json.dump(plan, f, ensure_ascii=False, indent=1)
+            exclude_out = opt(args, "exclude-out") or \
+                opt(args, "exclude_out")
+            if exclude_out:
+                with open(exclude_out, "w", encoding="utf-8") as f:
+                    json.dump(manga_direction.exclude_rects(seq), f,
+                              ensure_ascii=False)
+            return plan
+        raise ToolError("manga-direction needs list | validate | plan",
+                        command="manga-direction")
+    except (manga_direction.MangaError, OSError, ValueError) as e:
+        raise ToolError(str(e), command="manga-direction")
 
 
 def music_gen_cmd(project, args):
@@ -3228,15 +3340,15 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction") or not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
-    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check") and not os.path.exists(os.path.join(project, "project.godot")):
+    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))
