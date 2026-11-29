@@ -164,6 +164,17 @@ TOOLS = {
         },
         ["model"],
     ),
+    "audio_percept": (
+        "audio-percept",
+        "",
+        "Perceptual-leaning audio checks over a set of WAVs (uzu-audio-percept/1, B-1803), standard library only: loudness balance judged on event RMS (50 ms windows near the loudest; full RMS and peak also reported) against the category or overall median, loop seam click risk (wrap sample step vs the file's own median step, plus 50 ms window RMS ratio), and masking suspicion for manifest 'together' groups via 8-band energy overlap. Input is a WAV directory (categories guessed from filename prefixes) or a manifest JSON. Returns per-file levels and a pass/warn/fail verdict.",
+        {
+            "source": _str("WAV directory or manifest JSON path"),
+            "loop-all": _str("Treat every file as a loop when 'true' (optional)"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["source"],
+    ),
     "music_generate": (
         "music-gen",
         "",

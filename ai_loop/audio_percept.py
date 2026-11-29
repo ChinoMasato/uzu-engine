@@ -6,16 +6,23 @@ clipping, silence runs. This layer sits above it and judges the *set*
 the way a listener's ear would trip over it, still using numbers only
 (standard library only -- no numpy on the CI runner):
 
-  (a) loudness balance -- every file gets RMS / peak dBFS; a file that
-      sits more than +/-BALANCE_WARN_DB away from its reference median
-      (the category median when the category has at least
-      MIN_CATEGORY_FOR_MEDIAN files, else the overall median) will
-      sound obviously louder or quieter than its neighbours in game;
+  (a) loudness balance -- every file gets full RMS / peak dBFS plus an
+      event RMS (50 ms windows within EVENT_GATE_DB of the loudest
+      window, energy-averaged); balance is judged on the event RMS,
+      because the full-length RMS of a sparse one-shot (a few footsteps
+      in a mostly silent file) measures its silences, not how loud the
+      event itself sounds. A file that sits more than
+      +/-BALANCE_WARN_DB away from its reference median (the category
+      median when the category has at least MIN_CATEGORY_FOR_MEDIAN
+      files, else the overall median) will sound obviously louder or
+      quieter than its neighbours in game;
   (b) loop seam -- for files marked as loops, the sample step across
       the wrap point (judged against the file's own median step, so a
       bright high-frequency loop is not flagged for its natural step
-      size) plus the RMS ratio of the 5 ms windows either side of the
-      seam: a mismatch is heard as a click or a pulse;
+      size) plus the RMS ratio of the 50 ms windows either side of the
+      seam: a mismatch is heard as a click or a pulse (a 5 ms window
+      was tried first and only measured the instantaneous attack /
+      decay asymmetry at the wrap, not an energy discontinuity);
   (c) masking suspicion -- files declared to play together (manifest
       "together" groups) are compared by 8-band energy shares from a
       self-implemented radix-2 FFT (2048-point Hann windows). Two
@@ -48,7 +55,9 @@ BALANCE_FAIL_DB = 12.0       # deviation that is unmistakably wrong
 MIN_CATEGORY_FOR_MEDIAN = 3  # category needs this many files for its own median
 
 # (b) loop seam
-SEAM_WINDOW_MS = 5.0         # RMS windows either side of the wrap point
+SEAM_WINDOW_MS = 50.0        # RMS windows either side of the wrap point
+EVENT_WINDOW_MS = 50.0       # loudness judged on event-level windows
+EVENT_GATE_DB = 24.0         # windows within this of the loudest count
 SEAM_STEP_RATIO = 6.0        # wrap step vs the file's own median step
 SEAM_STEP_FLOOR = 0.02       # ...but ignore steps below this (inaudible)
 SEAM_RMS_WARN_DB = 10.0      # head/tail window RMS mismatch
@@ -229,28 +238,52 @@ def guess_category(filename):
     return "other"
 
 
+def event_rms(mono, rate):
+    """Event-level RMS: energy average over the 50 ms windows that sit
+    within EVENT_GATE_DB of the loudest window. Continuous material
+    selects nearly every window and lands on the full RMS; sparse
+    one-shots are judged on the windows where they actually sound.
+    Falls back to the full RMS when the gated set is implausibly
+    small (<10% of windows in a longer file)."""
+    if not mono:
+        return 0.0
+    win = max(1, int(rate * EVENT_WINDOW_MS / 1000.0))
+    energies = []
+    for i in range(0, len(mono) - win + 1, win):
+        seg = mono[i:i + win]
+        energies.append(sum(v * v for v in seg) / len(seg))
+    if not energies:
+        return math.sqrt(sum(v * v for v in mono) / len(mono))
+    gate = max(energies) * 10.0 ** (-EVENT_GATE_DB / 10.0)
+    active = [e for e in energies if e >= gate]
+    if len(active) < max(1, len(energies) // 10):
+        active = energies
+    return math.sqrt(sum(active) / len(active))
+
+
 def check_balance(records):
-    """(a) Flag files whose RMS deviates from the reference median."""
+    """(a) Flag files whose event RMS deviates from the reference."""
     by_category = {}
     for rec in records:
         by_category.setdefault(rec["category"], []).append(rec)
-    overall = _median([r["rms_db"] for r in records]) if records else 0.0
+    overall = _median([r["event_rms_db"] for r in records]) if records else 0.0
     findings = []
     for rec in records:
         group = by_category[rec["category"]]
         if len(group) >= MIN_CATEGORY_FOR_MEDIAN:
-            reference = _median([r["rms_db"] for r in group])
+            reference = _median([r["event_rms_db"] for r in group])
             scope = "category"
         else:
             reference = overall
             scope = "overall"
         rec["reference_db"] = round(reference, 2)
         rec["reference_scope"] = scope
-        deviation = rec["rms_db"] - reference
+        deviation = rec["event_rms_db"] - reference
         rec["deviation_db"] = round(deviation, 2)
         if abs(deviation) > BALANCE_WARN_DB and len(findings) < MAX_FINDINGS:
             findings.append({
                 "file": rec["file"], "category": rec["category"],
+                "event_rms_dbfs": rec["event_rms_db"],
                 "rms_dbfs": rec["rms_db"], "reference_dbfs": round(reference, 2),
                 "reference_scope": scope,
                 "deviation_db": round(deviation, 2),
@@ -301,7 +334,7 @@ def check_masking(records):
         for i in range(len(members)):
             for j in range(i + 1, len(members)):
                 a, b = members[i], members[j]
-                if abs(a["rms_db"] - b["rms_db"]) > MASK_CLOSE_DB:
+                if abs(a["event_rms_db"] - b["event_rms_db"]) > MASK_CLOSE_DB:
                     continue
                 overlap = sum(min(x, y)
                               for x, y in zip(a["bands"], b["bands"]))
@@ -315,7 +348,7 @@ def check_masking(records):
                         "files": [a["file"], b["file"]],
                         "overlap": round(overlap, 3),
                         "shared_bands": shared,
-                        "level_diff_db": round(abs(a["rms_db"] - b["rms_db"]), 2),
+                        "level_diff_db": round(abs(a["event_rms_db"] - b["event_rms_db"]), 2),
                         "level": "warn"})
     return findings
 
@@ -377,6 +410,7 @@ def check_inputs(entries):
             "duration_s": round(data["frames"] / data["rate"], 3),
             "mono": data["mono"],
             "rms_db": round(_db(data["rms"]), 2),
+            "event_rms_db": round(_db(event_rms(data["mono"], data["rate"])), 2),
             "peak_db": round(_db(data["peak"]), 2),
             "bands": band_shares(data["mono"], data["rate"]),
         })
@@ -399,7 +433,8 @@ def check_inputs(entries):
         "file": r["file"], "category": r["category"],
         "duration_s": r["duration_s"], "sample_rate": r["rate"],
         "channels": r["channels"],
-        "rms_dbfs": r["rms_db"], "peak_dbfs": r["peak_db"],
+        "rms_dbfs": r["rms_db"], "event_rms_dbfs": r["event_rms_db"],
+        "peak_dbfs": r["peak_db"],
         "reference_dbfs": r.get("reference_db"),
         "reference_scope": r.get("reference_scope"),
         "deviation_db": r.get("deviation_db"),
