@@ -7,6 +7,7 @@
 
 | 項目 | 担当 | ブランチ | 触るパス | 状態 | 開始日 |
 |---|---|---|---|---|---|
+| B-1801 アニメーション品質チェック（motion-check） | Muse (sub) | agent/b-1801-motion | ai_loop/motion_check.py（新規）, ai_loop/tests/test_motion_check.py（新規）, ai_loop/iterations/ | 確認待ち（単体テスト6件 pass。全体は既知ベースライン＋カタログ整合性2件＝配線時に解消。配線と GallopC 実クリップ確認はリード） | 2026-11-29 |
 | B-1001 追補 タイトル画面の刷新（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-title-muse | ai_loop/samples/hikari/title.gd, ai_loop/samples/hikari/title/, ai_loop/samples/hikari/ui/title_ui.json, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。実走撮影済み、実GPU確認はローカル） | 2026-11-29 |
 | B-501 準備 木裏の欠片の光の修正（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/main.gd, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。verify_playthrough 全pass、実GPU確認はローカル） | 2026-11-29 |
 | B-501 準備 英語版ビルド（オーナー指示 2026-11-29） | Muse (sub) | agent/hikari-fixes-muse | ai_loop/samples/hikari/（lang.gd 新規, main.gd, title.gd, export_presets.cfg）, ai_loop/iterations/ | 統合済み（2026-11-29 リード統合、オーナー指示。EN 実走クリア確認済み、Web 書き出しは公開準備で再実施） | 2026-11-29 |
