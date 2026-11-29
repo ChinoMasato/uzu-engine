@@ -209,5 +209,5 @@
 | B-1806 カメラワーク・チェック（camera-check） | Muse (sub) | agent/b-1806-camera | ai_loop/camera_check.py（新規）, ai_loop/tests/test_camera_check.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-29 |
 | B-1804 素材レシピと外部AIツール・ルーティング（asset-recipe） | Muse (lead) | agent/b-1804-recipe | ai_loop/asset_recipe.py（新規）, ai_loop/tests/test_asset_recipe.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
 | B-1808 漫画的演出キット（manga-direction） | Muse (lead) | agent/b-1808-manga | ai_loop/manga_direction.py（新規）, ai_loop/tests/test_manga_direction.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
-| B-1805 アニメーション制作支援（ポーズ・トゥ・ポーズ） | Muse (sub) | agent/b-1805-pose | ai_loop/pose_to_pose.py（新規）, ai_loop/tests/test_pose_to_pose.py（新規）, ai_loop/iterations/ | 作業中 | 2026-11-30 |
-| B-1807 ワンショット・シネマティックカメラ（cine-camera） | Muse (sub) | agent/b-1807-cine | ai_loop/cine_camera.py（新規）, ai_loop/cine_templates.json（新規）, ai_loop/tests/test_cine_camera.py（新規）, ai_loop/iterations/ | 作業中 | 2026-11-30 |
+| B-1805 アニメーション制作支援（ポーズ・トゥ・ポーズ） | Muse (sub) | agent/b-1805-pose | ai_loop/pose_to_pose.py（新規）, ai_loop/tests/test_pose_to_pose.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
+| B-1807 ワンショット・シネマティックカメラ（cine-camera） | Muse (sub) | agent/b-1807-cine | ai_loop/cine_camera.py（新規）, ai_loop/cine_templates.json（新規）, ai_loop/tests/test_cine_camera.py（新規）, ai_loop/iterations/ | 反映済み | 2026-11-30 |
