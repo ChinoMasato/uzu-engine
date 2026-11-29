@@ -131,13 +131,25 @@ class CompositionCheckTest(unittest.TestCase):
         self.assertLess(occ["score"], 0.4)
         self.assertEqual(occ["level"], "fail")
 
-    def test_center_scores_worse_than_thirds_point(self):
+    def test_center_composition_is_a_valid_pattern(self):
+        # Calibration 2026-11-30 (B-1807 frame validation): a
+        # deliberately centred subject is a classical pattern of its
+        # own and passes; the previous thirds-only doctrine failed
+        # every cine template, all of which declare u = 0.5 exactly.
         rgb = scene_with_block(GOOD_BBOX)
         on_point = self._run(rgb, GOOD_BBOX, center=GOOD_CENTER)
         centred = self._run(rgb, GOOD_BBOX, center=[0.5, 0.5])
-        self.assertGreater(on_point["checks"]["thirds"]["score"],
-                           centred["checks"]["thirds"]["score"])
-        self.assertNotEqual(centred["checks"]["thirds"]["level"], "pass")
+        self.assertGreaterEqual(on_point["checks"]["thirds"]["score"],
+                                centred["checks"]["thirds"]["score"])
+        self.assertEqual(centred["checks"]["thirds"]["level"], "pass")
+        self.assertEqual(
+            centred["checks"]["thirds"]["nearest"]["kind"], "center")
+
+    def test_sloppy_position_still_scores_low(self):
+        # Neither on a thirds line nor centred: still penalised.
+        rgb = scene_with_block(GOOD_BBOX)
+        sloppy = self._run(rgb, GOOD_BBOX, center=[0.42, 0.5])
+        self.assertNotEqual(sloppy["checks"]["thirds"]["level"], "pass")
 
     def test_roll_fail_and_unknown(self):
         rgb = scene_with_block(GOOD_BBOX)
