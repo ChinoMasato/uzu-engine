@@ -101,8 +101,10 @@ var hud_shards: Label
 var hud_shard_icons: Array[TextureRect] = [] # One shard icon per shard (B-1315).
 var hud_objective: Label
 var help_label: Label
-var prompt_panel: PanelContainer
-var prompt_label: Label
+var prompt_chip: PanelContainer
+var prompt_value: Label
+var clear_scrim: ColorRect
+var clear_title: Label
 var dialogue_panel: Control # A UZUUI talk window (B-1302): name tag + window.
 var dialogue_name: Label
 var dialogue_text: Label
@@ -721,15 +723,24 @@ func _update_interactable() -> void:
 	var label := ""
 	if not dialogue_open and not nearest_interactable.is_empty():
 		label = nearest_interactable.get("label", "")
-	prompt_label.text = label
-	prompt_panel.visible = not label.is_empty()
-	if prompt_panel.visible:
-		_fit(prompt_panel)
-		prompt_panel.position = Vector2(-prompt_panel.size.x / 2.0, -128)
+	# The prompt chip carries the key as its caption; the action text (either
+	# language, prefix stripped) is its value — and what the touch button
+	# mirrors.
+	var action := label.trim_prefix("E： ").trim_prefix("E: ")
+	prompt_value.text = action
+	prompt_chip.visible = not action.is_empty()
+	if prompt_chip.visible:
+		# Anchor-point offsets, never position: position is parent-space,
+		# and the old prompt's position = (-w/2, -128) parked it off-screen
+		# — it never once rendered (found in the B-501 UI pass, 2026-11-29;
+		# the clear panel had the same bug, fixed there in 2026-11-20).
+		prompt_chip.size = prompt_chip.get_combined_minimum_size()
+		prompt_chip.offset_left = -prompt_chip.size.x / 2.0
+		prompt_chip.offset_right = prompt_chip.size.x / 2.0
+		prompt_chip.offset_top = -prompt_chip.size.y - 20
+		prompt_chip.offset_bottom = -20
 	if touch_controls:
-		# The touch button mirrors the prompt, without the keyboard key
-		# (either language's prefix).
-		touch_controls.set_interact_text(label.trim_prefix("E： ").trim_prefix("E: "))
+		touch_controls.set_interact_text(action)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _built:
@@ -829,7 +840,12 @@ func _touch_lantern() -> void:
 	add_child(fireflies)
 	_set_objective(HikariLang.t("objective_cleared"))
 	await get_tree().create_timer(1.4).timeout
-	clear_text.text = HikariLang.t("clear_text") % [int(play_seconds) / 60, int(play_seconds) % 60]
+	# The clear text's first line is the heading; the rest is the body.
+	var full := HikariLang.t("clear_text") % [int(play_seconds) / 60, int(play_seconds) % 60]
+	var nl := full.find("\n")
+	clear_title.text = full.substr(0, nl)
+	clear_text.text = full.substr(nl + 1)
+	clear_scrim.visible = true
 	_fit(clear_panel)
 	# Centre on the PRESET_CENTER anchor point via offsets. position is a
 	# parent-space coordinate, so position = -size / 2 parked the panel in
@@ -853,12 +869,6 @@ func _set_objective(text: String) -> void:
 # mark. UZUUIWorld (open_on_ready off — the dialogue and clear panels start
 # hidden and are opened by hand) gives the frames their moving sheen, and
 # UZUUIJuice (B-1304) runs the opens, closes and the gauge count-up.
-
-func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	return l
 
 ## A floating panel outside a container keeps the size it is given; fit it
 ## to its content.
@@ -887,19 +897,18 @@ func _build_ui() -> void:
 	ui_root.theme = UZUUI.create_world_theme(WORLD, {"font": FONT, "font_size": 19})
 	layer.add_child(ui_root)
 
-	# HUD: shard gauge and the objective, in one parchment frame.
-	hud_panel = PanelContainer.new()
+	# HUD: shard gauge and the objective, in one of the kit's panels.
+	var hud_box := VBoxContainer.new()
+	hud_box.add_theme_constant_override("separation", 4)
+	hud_panel = UZUUI.make_panel(hud_box) as PanelContainer
 	hud_panel.name = "HUD"
 	hud_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	hud_panel.position = Vector2(16, 12)
 	ui_root.add_child(hud_panel)
-	var hud_box := VBoxContainer.new()
-	hud_box.add_theme_constant_override("separation", 4)
-	hud_panel.add_child(hud_box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	hud_box.add_child(row)
-	row.add_child(_label(HikariLang.t("hud_title"), 20))
+	row.add_child(UZUUI.make_label(HikariLang.t("hud_title"), "heading"))
 	# Shard icons, not a segmented gauge (B-1315): the gauge's segments
 	# rendered as tofu blocks in the subset font. Each icon is the shard
 	# sprite itself, dimmed until collected.
@@ -917,12 +926,17 @@ func _build_ui() -> void:
 		icon.modulate = Color(0.3, 0.3, 0.3, 0.6) # Not collected yet: a dim silhouette.
 		icons.add_child(icon)
 		hud_shard_icons.append(icon)
-	hud_shards = _label("0 / 3", 20)
+	hud_shards = UZUUI.make_label("0 / 3", "body")
 	row.add_child(hud_shards)
-	hud_objective = _label("", 17)
+	hud_objective = UZUUI.make_label("", "body")
 	hud_box.add_child(hud_objective)
 
-	help_label = _label(HikariLang.t("help"), 15)
+	# The help line floats over the 3D world with no panel behind it, so
+	# the kit's caption step carries the type, and the light colour +
+	# shadow below (kept from the hand-tuned version) keep it readable
+	# against the bright village — the theme's label colours are made
+	# for sitting on panels.
+	help_label = UZUUI.make_label(HikariLang.t("help"), "caption")
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(18, -32)
 	help_label.size = Vector2(480, 22)
@@ -932,15 +946,15 @@ func _build_ui() -> void:
 	help_label.add_theme_constant_override("shadow_offset_y", 1)
 	ui_root.add_child(help_label)
 
-	# The prompt: a small frame chip over the village, centred at the bottom.
-	prompt_panel = PanelContainer.new()
-	prompt_panel.name = "Prompt"
-	prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	prompt_panel.visible = false
-	ui_root.add_child(prompt_panel)
-	prompt_label = _label("", 20)
-	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt_panel.add_child(prompt_label)
+	# The prompt: the kit's status chip (key caption + action value),
+	# centred at the bottom. Its offsets are set per frame in
+	# _update_interactable (see there for the off-screen bug this fixes).
+	prompt_chip = UZUUI.make_status_chip("E", "") as PanelContainer
+	prompt_chip.name = "Prompt"
+	prompt_chip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_chip.visible = false
+	ui_root.add_child(prompt_chip)
+	prompt_value = prompt_chip.get_node("Box/Value") as Label
 
 	# Dialogue: the kit's talk window (name tag, framed window, next mark).
 	dialogue_panel = UZUUI.make_talk_window("", "")
@@ -954,16 +968,34 @@ func _build_ui() -> void:
 	ui_root.add_child(dialogue_panel)
 	dialogue_name = dialogue_panel.get_node("TagMargin/NameTag/Speaker") as Label
 	dialogue_text = dialogue_panel.get_node("Window/Body/Line") as Label
-	dialogue_text.add_theme_font_size_override("font_size", 21)
+	# No font-size override here: the talk window's line already carries
+	# the kit's body type step (UZUBodyLabel); the old ad-hoc 21px
+	# override fought the type scale (B-501 UI pass, 2026-11-29).
 
-	clear_panel = PanelContainer.new()
+	# Clear screen: a dim scrim (UZUUI has no scrim part — make_backdrop
+	# is a composed art background, not a dim — so a plain ColorRect
+	# fills the gap) and the kit's panel holding a title-step heading
+	# over a body-step text, both centred.
+	clear_scrim = ColorRect.new()
+	clear_scrim.name = "ClearScrim"
+	clear_scrim.color = Color(0.02, 0.02, 0.05, 0.55)
+	clear_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	clear_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clear_scrim.visible = false
+	ui_root.add_child(clear_scrim)
+	var clear_box := VBoxContainer.new()
+	clear_box.add_theme_constant_override("separation", 10)
+	clear_title = UZUUI.make_label("", "title")
+	clear_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clear_box.add_child(clear_title)
+	clear_text = UZUUI.make_label("", "body")
+	clear_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clear_box.add_child(clear_text)
+	clear_panel = UZUUI.make_panel(clear_box) as PanelContainer
 	clear_panel.name = "Clear"
 	clear_panel.set_anchors_preset(Control.PRESET_CENTER)
 	clear_panel.visible = false
 	ui_root.add_child(clear_panel)
-	clear_text = _label("", 24)
-	clear_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clear_panel.add_child(clear_text)
 
 	if _touch_ui_enabled():
 		touch_controls = TouchControls.new()
