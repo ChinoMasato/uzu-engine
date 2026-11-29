@@ -19,6 +19,9 @@ extends SceneTree
 ##   particles --scene res://main.tscn --kind dust|fireflies|snow|embers [--position x,y,z] [--extents x,y,z]   sparkle particles (B-718)
 ##   godrays  --scene res://main.tscn --position x,y,z [--width 3] [--length 8]   fake god rays along the sun's light (B-719)
 ##   palette  --scene res://main.tscn [--levels 6] [--strength 1] [--scale 1]   palette quantization with ordered dithering (B-721)
+##   film     --scene res://main.tscn [--glow 0.8] [--grain 0.25] [--vignette 0.3] [--levels 0] [--contrast 0.08]
+##            the film finish preset (B-1603): environment glow + an animated grain / vignette / colour-depth
+##            canvas post chain ("UZUFilmPost"). Values are the fighter measurements declared in look_presets.py.
 ##   water    --scene res://main.tscn [--position x,y,z] [--size 10,10] [--shallow #339e94] [--deep #04182a] [--clarity 2]
 ##            [--waves 0.6] [--wave-scale 1.5] [--wave-speed 1] [--swell 0.04] [--foam 0.3] [--refraction 0.03] [--reflection 1]
 ##            a water surface (B-727): color and see-through by depth, waves, refraction, shore foam, reflections
@@ -31,6 +34,96 @@ const MATERIALS := {"skin": UZULook.MATERIAL_SKIN, "foliage": UZULook.MATERIAL_F
 const LENSES := {"wide": UZULook.LENS_WIDE, "standard": UZULook.LENS_STANDARD, "telephoto": UZULook.LENS_TELEPHOTO}
 const PARTICLES := {"dust": UZULook.PARTICLES_DUST, "fireflies": UZULook.PARTICLES_FIREFLIES, "snow": UZULook.PARTICLES_SNOW, "embers": UZULook.PARTICLES_EMBERS}
 const EYE_LEVELS := {"standing": UZULook.EYE_LEVEL_STANDING, "low": UZULook.EYE_LEVEL_LOW}
+
+# The film finish post shader (B-1603; B-1903 extension uniforms are
+# declared here with defaults off and wired by that item). A canvas
+# shader over the screen texture, so it works in every renderer,
+# Compatibility included.
+const FILM_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
+uniform float grain_amount : hint_range(0.0, 1.0) = 0.25;
+uniform float grain_size : hint_range(0.25, 8.0) = 1.0;
+uniform float vignette_strength : hint_range(0.0, 1.0) = 0.3;
+uniform int color_levels : hint_range(0, 64) = 0;
+uniform float contrast : hint_range(0.0, 0.5) = 0.08;
+uniform bool halation_enabled = false;
+uniform float halation_strength : hint_range(0.0, 2.0) = 0.35;
+uniform float halation_threshold : hint_range(0.0, 1.0) = 0.75;
+uniform float halation_radius : hint_range(0.0, 0.1) = 0.012;
+uniform bool ca_enabled = false;
+uniform float ca_strength : hint_range(0.0, 0.05) = 0.0035;
+uniform bool bloom_enabled = false;
+uniform float bloom_strength : hint_range(0.0, 3.0) = 0.6;
+uniform float bloom_threshold : hint_range(0.0, 1.0) = 0.85;
+uniform float bloom_radius : hint_range(0.0, 0.1) = 0.02;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec4 col;
+	if (ca_enabled) {
+		vec2 d = (uv - 0.5) * ca_strength;
+		col = vec4(texture(screen_texture, uv + d).r,
+			texture(screen_texture, uv).g,
+			texture(screen_texture, uv - d).b, 1.0);
+	} else {
+		col = texture(screen_texture, uv);
+	}
+	if (halation_enabled || bloom_enabled) {
+		vec3 halo = vec3(0.0);
+		vec3 bloom = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398;
+			vec2 off = vec2(cos(a), sin(a));
+			if (halation_enabled) {
+				vec3 s = texture(screen_texture, uv + off * halation_radius).rgb;
+				float l = max(s.r, max(s.g, s.b));
+				halo += s * smoothstep(halation_threshold, 1.0, l);
+			}
+			if (bloom_enabled) {
+				vec3 s = texture(screen_texture, uv + off * bloom_radius).rgb;
+				float l = max(s.r, max(s.g, s.b));
+				bloom += s * smoothstep(bloom_threshold, 1.0, l);
+			}
+		}
+		halo /= 8.0;
+		bloom /= 8.0;
+		float own = max(col.r, max(col.g, col.b));
+		if (halation_enabled) {
+			col.rgb += halo * halation_strength * vec3(1.0, 0.35, 0.2)
+				* (1.0 - smoothstep(halation_threshold, 1.0, own));
+		}
+		if (bloom_enabled) {
+			float mask = 1.0 - smoothstep(bloom_threshold, bloom_threshold + 0.05, own);
+			col.rgb += bloom * bloom_strength * mask;
+		}
+	}
+	if (color_levels > 0) {
+		float lv = float(color_levels);
+		col.rgb = (floor(col.rgb * lv) + 0.5) / lv;
+	}
+	if (contrast > 0.0) {
+		col.rgb = mix(col.rgb, smoothstep(0.0, 1.0, col.rgb), contrast);
+	}
+	if (vignette_strength > 0.0) {
+		float d = distance(uv, vec2(0.5));
+		float v = smoothstep(0.85, 0.35, d);
+		col.rgb *= mix(1.0, v, vignette_strength);
+	}
+	if (grain_amount > 0.0) {
+		float g = hash12(floor(uv * vec2(1920.0, 1080.0) / grain_size)
+			+ vec2(fract(TIME) * 43.7));
+		col.rgb += (g - 0.5) * grain_amount * 0.25;
+	}
+	COLOR = col;
+}
+"""
 
 
 func _initialize() -> void:
@@ -80,7 +173,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -177,6 +270,43 @@ func _run(args: PackedStringArray) -> Dictionary:
 			effects.append(palette)
 			env.compositor.compositor_effects = effects
 			done = {"levels": palette.levels, "dither_strength": palette.dither_strength, "dither_scale": palette.dither_scale, "effects": effects.size()}
+		"film":
+			var envs := root.find_children("*", "WorldEnvironment", true, false)
+			if envs.is_empty():
+				root.free()
+				return _error("film needs a WorldEnvironment (run apply first)")
+			var env := (envs[0] as WorldEnvironment).environment
+			env.glow_enabled = true
+			env.glow_intensity = _option(args, "glow", "0.8").to_float()
+			env.glow_strength = _option(args, "glow-strength", "1").to_float()
+			env.glow_bloom = _option(args, "bloom", "0.08").to_float()
+			var layer := root.get_node_or_null("UZUFilmPost") as CanvasLayer
+			if layer == null:
+				layer = CanvasLayer.new()
+				layer.name = "UZUFilmPost"
+				layer.layer = 100
+				root.add_child(layer, true)
+				layer.owner = root
+			var rect := layer.get_node_or_null("FilmRect") as ColorRect
+			if rect == null:
+				rect = ColorRect.new()
+				rect.name = "FilmRect"
+				rect.anchor_right = 1.0
+				rect.anchor_bottom = 1.0
+				rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				layer.add_child(rect, true)
+				rect.owner = root
+			var shader := Shader.new()
+			shader.code = FILM_SHADER
+			var mat := ShaderMaterial.new()
+			mat.shader = shader
+			mat.set_shader_parameter("grain_amount", _option(args, "grain", "0.25").to_float())
+			mat.set_shader_parameter("grain_size", _option(args, "grain-size", "1").to_float())
+			mat.set_shader_parameter("vignette_strength", _option(args, "vignette", "0.3").to_float())
+			mat.set_shader_parameter("color_levels", _option(args, "levels", "0").to_int())
+			mat.set_shader_parameter("contrast", _option(args, "contrast", "0.08").to_float())
+			rect.material = mat
+			done = {"glow_intensity": env.glow_intensity, "glow_strength": env.glow_strength, "glow_bloom": env.glow_bloom, "grain": _option(args, "grain", "0.25").to_float(), "vignette": _option(args, "vignette", "0.3").to_float(), "levels": _option(args, "levels", "0").to_int(), "contrast": _option(args, "contrast", "0.08").to_float(), "post_node": "UZUFilmPost/FilmRect", "renderer_notes": "glow: Environment glow (all renderers); grain/vignette/color: canvas post shader (all renderers, Compatibility included)"}
 		"rig":
 			done = UZULook.add_lighting_rig(root, atmosphere)
 		"lamp":
