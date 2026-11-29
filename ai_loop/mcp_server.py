@@ -197,6 +197,16 @@ TOOLS = {
         },
         ["source"],
     ),
+    "anime_check": (
+        "anime-check",
+        "",
+        "Retro-anime look check over existing screenshots plus a state dump (uzu-anime-check/1, B-1905), standard library only, no extra rendering: per-item scores for cel shading quantization (about three bands, not a gradient), cel nodes casting no computed shadow (state dump), stepped motion matching the declared fps stage (state dump), paint-side lighting staying fixed across camera moves, and the wobble phase advancing only on moved frames (state dump). Input is a spec JSON declaring frames, cel/paint regions in normalized coordinates, camera_moved and the state dump. Returns item scores and a pass/warn/fail verdict; also runs inside game_diagnose when a project carries anime_check_spec.json.",
+        {
+            "source": _str("Path to the anime check spec JSON"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["source"],
+    ),
     "camera_check": (
         "camera-check",
         "",
