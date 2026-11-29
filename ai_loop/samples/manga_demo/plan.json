@@ -1,0 +1,1234 @@
+{
+ "format": "uzu-manga-direction/1",
+ "fps": 60,
+ "frames": [
+  {
+   "frame": 15,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.0286,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 16,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.0571,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 17,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.0857,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 18,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.1143,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 19,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.1429,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 20,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.1714,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 21,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.2,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 22,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.2286,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 23,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.2571,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 24,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.2857,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 25,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.3143,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 26,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.3429,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 27,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.3714,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 28,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.4,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 29,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.4286,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 30,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.4571,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 31,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.4857,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 32,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.5143,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 33,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.5429,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 34,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.5714,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 35,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.6,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 36,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.6286,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 37,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.6571,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 38,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.6857,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 39,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.7143,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 40,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.7429,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 41,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.7714,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 42,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.8,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 43,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.8286,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 44,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.8571,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 45,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.8857,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 46,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.9143,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 47,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.9429,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 48,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 0.9714,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 49,
+   "effects": [
+    {
+     "effect": "speed-lines",
+     "phase": 1.0,
+     "params": {
+      "duration_frames": 35,
+      "density": 0.8,
+      "color": "white",
+      "region": [
+       0.35,
+       0.1,
+       0.55,
+       0.7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "frame": 50,
+   "effects": [
+    {
+     "effect": "impact-frame",
+     "phase": 0.3333,
+     "params": {
+      "duration_frames": 3,
+      "color": "white",
+      "hitstop_frames": 5
+     }
+    },
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.05,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.1111,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 51,
+   "effects": [
+    {
+     "effect": "impact-frame",
+     "phase": 0.6667,
+     "params": {
+      "duration_frames": 3,
+      "color": "white",
+      "hitstop_frames": 5
+     }
+    },
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.1,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.2222,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 52,
+   "effects": [
+    {
+     "effect": "impact-frame",
+     "phase": 1.0,
+     "params": {
+      "duration_frames": 3,
+      "color": "white",
+      "hitstop_frames": 5
+     }
+    },
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.15,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.3333,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 53,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.2,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.4444,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 54,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.25,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.5556,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 55,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.3,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.6667,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 56,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.35,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.7778,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 57,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.4,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 0.8889,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 58,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.45,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    },
+    {
+     "effect": "screen-shake",
+     "phase": 1.0,
+     "params": {
+      "duration_frames": 9,
+      "amplitude_px": 10.0
+     }
+    }
+   ]
+  },
+  {
+   "frame": 59,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.5,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 60,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.55,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 61,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.6,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 62,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.65,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 63,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.7,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 64,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.75,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 65,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.8,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 66,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.85,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 67,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.9,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 68,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 0.95,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "frame": 69,
+   "effects": [
+    {
+     "effect": "onomatopoeia",
+     "phase": 1.0,
+     "params": {
+      "duration_frames": 20,
+      "text": "DON!",
+      "position": [
+       0.5,
+       0.25,
+       0.25,
+       0.2
+      ],
+      "scale_from": 0.5,
+      "scale_to": 1.2
+     }
+    }
+   ]
+  }
+ ],
+ "hitstop_frames": [
+  50,
+  51,
+  52,
+  53,
+  54
+ ],
+ "warnings": [],
+ "events": 4
+}
