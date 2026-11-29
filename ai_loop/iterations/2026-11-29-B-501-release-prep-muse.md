@@ -15,12 +15,30 @@
 - ai-native へ fast-forward 統合（ai-native = 3e76d505c14）。CLAIMS の
   B-1001 追補／B-501 準備×3 の4行を「統合済み」へ更新。
 
-## 手順2: 英語版 Web ビルド
-- 統合済みツリーから WebEN プリセット（hikari_en）で書き出し直し、
-  itch 用 zip を作成（後段で追記）。
+## 手順2: 英語版 Web ビルド（完了）
+- 統合済みツリー（godot-merge ワークツリー）から WebEN プリセットで
+  書き出し直し、itch 用 zip を作成:
+  `goals/ai-godot/files/shards-release/shards-of-light-web-en.zip`
+  （index.html が zip ルート、pck 内に hikari_en フィーチャーを確認）
+- Windows 版も作成: WindowsEN プリセットを新規追加（コミット済み、
+  hikari_en フィーチャー＋Windows プリセットと同条件）し、自家製
+  Windows テンプレート（dd969a582 系）で書き出し:
+  `shards-of-light-windows-en.zip`（hikari.exe 81MB + hikari.pck、
+  pck 内に hikari_en を確認）。Windows 実機での起動確認は未実施。
 
-## 手順3: 公開素材
-- 英語モード実走撮影（後段で追記）。
+## 手順3: 公開素材（完了、保存先 goals/ai-godot/files/shards-release/）
+- cover.png: 630×500、タイトルアート（title/art.png）から中央クロップ、
+  文字なし
+- shot1-title.png: EN タイトル画面（Movie Maker 実走）。背景レリーフは
+  lavapipe では全面ぼやけになる既知の環境現象（タイトル実装時の JP
+  実走スクショと同質）で、鮮明なレリーフは実 GPU 確認待ち
+- shot2-day.png / shot3-dusk.png / shot4-night.png / shot5-dialogue.png:
+  EN 実走（ドライバ撮影 1280×720）。昼→夕（1/3）→ランタン点灯後の夜、
+  新 UI の会話窓（Village Elder）を確認。SCRIPT ERROR 0件、
+  shards=3 / cleared=true
+- light-change.gif: Movie Maker 500フレーム（20fps）から生成、
+  640×360・125フレーム・約10秒・4.5MB。欠片取得ごとの昼→夕→夜の
+  光の遷移とランタン点灯まで（クリアパネル前で終了）
 
 ## 未確認
 - 実 GPU での最終目視（火の粉・暗幕・深度／法線の効き）はローカル側に残る。
