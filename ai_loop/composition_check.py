@@ -146,8 +146,19 @@ def load_spec(path):
 
 # ------------------------------------------------------------ checks
 
+CENTER_TOLERANCE = 0.03  # |u - 0.5| within this reads as deliberate centre
+
+
 def check_thirds(center):
-    """(a) Distance to the nearest thirds intersection / line."""
+    """(a) Placement against the classical patterns: the rule of
+    thirds, or a deliberate centre composition. A subject centred
+    horizontally (|u - 0.5| <= CENTER_TOLERANCE, v in a sane band)
+    is a recognised pattern of its own (symmetry shots, most game
+    cutscene cameras) and scores on the centre scale; a subject
+    that is neither on a thirds line nor centred still scores low.
+    Calibration (B-1807 frame validation, 2026-11-30): every cine
+    template declares u = 0.5 exactly, and the thirds-only rule
+    failed all of them while the other six checks passed."""
     cu, cv = center
     points = [(a, b) for a in (1.0 / 3.0, 2.0 / 3.0)
               for b in (1.0 / 3.0, 2.0 / 3.0)]
@@ -165,6 +176,11 @@ def check_thirds(center):
               1.0 / 3.0 if abs(cv - 1.0 / 3.0) == d_line else
               2.0 / 3.0 if abs(cv - 2.0 / 3.0) == d_line else cv]
     score = _clamp(1.0 - distance / THIRDS_SCALE)
+    if abs(cu - 0.5) <= CENTER_TOLERANCE and 0.25 <= cv <= 0.75:
+        centre_score = 1.0 - abs(cu - 0.5) / CENTER_TOLERANCE * 0.15
+        if centre_score > score:
+            score, kind, at = centre_score, "center", [0.5, cv]
+            distance = abs(cu - 0.5)
     return {"score": round(score, 4), "level": _level(score),
             "distance": round(distance, 4),
             "nearest": {"kind": kind, "at": [round(a, 4) for a in at]}}
