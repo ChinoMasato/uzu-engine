@@ -138,6 +138,18 @@ TOOLS = {
         },
         ["record"],
     ),
+    "rig_check": (
+        "rig-check",
+        "",
+        "Bone/rig sanity check for a skinned GLB (uzu-rig-check/1, B-1810), standard library only (no engine, no Blender): hierarchy/template completeness, weight sums and unskinned vertices, dominant weights placed on far bones while a much closer bone exists (auto-weight misassignment), joint placement vs driven-vertex centroids, left/right symmetry, and a sampled skinning stress test per joint. Returns per-bone flags and a pass/warn/fail verdict.",
+        {
+            "model": _str("Path to the skinned .glb model"),
+            "template": _str("Bone template: auto (default), horse, humanoid or none"),
+            "max-influences": _str("Max bone influences per vertex (default 4)"),
+            "out": _str("Write the full report JSON to this path"),
+        },
+        ["model"],
+    ),
     "music_generate": (
         "music-gen",
         "",
