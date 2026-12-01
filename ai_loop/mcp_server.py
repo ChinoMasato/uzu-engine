@@ -401,7 +401,7 @@ TOOLS = {
             "scale": _str("Size multiplier for radius, range and speeds (default 1)"),
             "name": _str("Node name (default 'Explosion'); re-applying replaces it"),
             "auto": {"type": "boolean", "description": "Fire when the scene starts"},
-            "style": _str("Explosion method: recipe (B-2002, default; gradient flash/sparks/smoke) | cel (B-2105: flat white/yellow/orange shells growing and shifting bands in steps, same state contract and timings; shell_step is readable state)"),
+            "style": _str("Explosion method: recipe (B-2002, default; gradient flash/sparks/smoke) | cel (B-2105: flat white/yellow/orange bands on a sphere, growing and shifting in steps, same state contract and timings; shell_step is readable state) | flipbook (B-2106: a precomputed 12-frame atlas saved to res://uzu/explosion_atlas.png, stepped playback on a billboard; frame_index/atlas_source are readable state)"),
             "out": _str("Save path; defaults to overwriting the scene"),
         },
         ["scene", "position"],

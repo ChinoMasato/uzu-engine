@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 80,
+  "script": 81,
   "class": 16,
-  "total": 342
+  "total": 343
  },
  "entries": [
   {
@@ -4277,6 +4277,18 @@
     "script"
    ],
    "source": "ai_loop/flame_driver.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "flipbook_explosion_driver",
+   "kind": "script",
+   "description": "Flipbook explosion (B-2106): the sprite-animation alternative, on the B-2103 atlas pipeline. The frames are drawn ONCE into an atlas (build_atlas_image -- called by the look tool at placement time, which saves res://uzu/explosion_atlas.png",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/flipbook_explosion_driver.gd",
    "required_capabilities": [],
    "fallback": null
   },
