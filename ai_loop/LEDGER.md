@@ -387,3 +387,5 @@
 - 2026-12-02 B-729 水面の平面反射を統合: `look water --reflect` で鏡像カメラ＋SubViewport の平面反射（ティア high/medium/low、共有ポリシー `uzu/reflection/policy`）。見本 reflection_demo で ablation（水域の赤優位画素 0→350）と鏡像の幾何（重心が直接像の真下・Δx=1.1）を実測 pass。重さは lavapipe 参考値 +18.3 ms/frame を記録、RTX 4050 実測は残件。カタログ 338・MCP 109。詳細: iterations/2026-12-02-B-729-reflection.md
 
 - 2026-12-02 B-2003 統合ステージを統合し Phase 20（エフェクト表現）を完了: 湖畔ステージに平面反射の水・焚き火（炎）・爆発を同時配置し、鏡像・明滅・閃光減衰と各ドライバ状態を1セッションで実測 pass。カタログ 338・MCP 109。詳細: iterations/2026-12-02-B-2003-combined.md
+
+- 2026-12-02 B-2101 環境反射の水を統合: `look water --reflect env` で ReflectionProbe の1回撮像＋金属 quad の静的反射（ポリシーに "env" を追加）。見本で鏡像の重心一致（Δx=0.0）・captures=1・lavapipe 参考値で平面反射の約4割のコスト・カメラ移動での維持を実測 pass。カタログ 339・MCP 109。詳細: iterations/2026-12-02-B-2101-envrefl.md
