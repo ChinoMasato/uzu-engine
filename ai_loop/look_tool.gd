@@ -244,7 +244,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -406,6 +406,34 @@ func _run(args: PackedStringArray) -> Dictionary:
 					gi.material_override = pmat
 					paint_names.append(str(root.get_path_to(gi)))
 			done = {"cel": cel_names, "paint": paint_names, "renderer_notes": "cel: spatial toon shader (all renderers); paint: unshaded fixed lighting (all renderers); cel nodes cast no computed shadow, blob shadow Decal grounds them with the cel layer masked out"}
+		"glass":
+			var glass_patterns := _option(args, "node").split(",", false)
+			if glass_patterns.is_empty():
+				root.free()
+				return _error("glass needs --node node name patterns (e.g. --node Window*,Bottle)")
+			var gmat := StandardMaterial3D.new()
+			gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gmat.albedo_color = Color(0.88, 0.94, 1.0, _option(args, "alpha", "0.18").to_float())
+			gmat.roughness = _option(args, "roughness", "0.05").to_float()
+			gmat.metallic = 0.0
+			gmat.metallic_specular = 1.0
+			gmat.set_feature(BaseMaterial3D.FEATURE_RIM, true)
+			gmat.rim = _option(args, "rim", "0.85").to_float()
+			gmat.rim_tint = _option(args, "rim-tint", "0.55").to_float()
+			gmat.set_feature(BaseMaterial3D.FEATURE_REFRACTION, true)
+			gmat.refraction_scale = _option(args, "refraction", "0.04").to_float()
+			var glass_names := []
+			for g in root.find_children("*", "GeometryInstance3D", true, false):
+				var gi := g as GeometryInstance3D
+				for p in glass_patterns:
+					if gi.name.match(p.strip_edges()):
+						gi.material_override = gmat
+						glass_names.append(str(root.get_path_to(gi)))
+						break
+			if glass_names.is_empty():
+				root.free()
+				return _error("glass matched no geometry nodes: %s" % _option(args, "node"))
+			done = {"glass": glass_names, "alpha": gmat.albedo_color.a, "roughness": gmat.roughness, "rim": gmat.rim, "refraction_scale": gmat.refraction_scale, "renderer_notes": "refraction (FEATURE_REFRACTION) runs in Forward+ and Mobile and is inert in Compatibility, where the same material reads as translucent + fresnel rim + reflection; the rim runs in all renderers"}
 		"film":
 			var envs := root.find_children("*", "WorldEnvironment", true, false)
 			if envs.is_empty():

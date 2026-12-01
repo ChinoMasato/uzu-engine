@@ -104,6 +104,22 @@ ANIME = {
     },
 }
 
+# The standard glass (B-731): transparency plus a fresnel rim
+# plus environment reflection as the base; refraction on the
+# renderers that support it, translucency + rim + reflection as
+# the Compatibility fallback (the feature simply does not run
+# there). Values are for StandardMaterial3D properties.
+GLASS = {
+    "albedo": [0.88, 0.94, 1.0],
+    "alpha": 0.18,
+    "roughness": 0.05,
+    "metallic": 0.0,
+    "specular": 1.0,
+    "rim": 0.85,
+    "rim_tint": 0.55,
+    "refraction_scale": 0.04,
+}
+
 # The Kuwahara paint filter (B-1904): a prototype under a
 # measurement gate. The gate value lives here so the check that
 # closes the item reads the same number the iterations record
@@ -116,6 +132,24 @@ KUWAHARA = {
 }
 
 PRESETS = {
+    "glass": {
+        "title": "Standard glass (window / bottle / showcase)",
+        "values": GLASS,
+        "extensions": {},
+        "renderer_notes": {
+            "refraction": "FEATURE_REFRACTION runs in Forward+ "
+                          "and Mobile; in Compatibility the "
+                          "feature is inert and the same material "
+                          "reads as translucent + rim + "
+                          "reflection (the declared fallback).",
+            "rim": "Fresnel rim (FEATURE_RIM) runs in all "
+                   "renderers, Compatibility included.",
+            "base": "Extends the B-704 MATERIAL_GLASS preset "
+                    "(alpha + low roughness) with the rim and "
+                    "the refraction; the C++ preset is "
+                    "unchanged for compatibility.",
+        },
+    },
     "kuwahara": {
         "title": "Kuwahara paint filter (prototype, gated)",
         "values": KUWAHARA,

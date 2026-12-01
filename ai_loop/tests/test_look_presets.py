@@ -28,6 +28,18 @@ class PresetTest(unittest.TestCase):
             self.assertIn(effect, preset["extensions"])
         self.assertIn("Compatibility", str(preset["renderer_notes"]))
 
+    def test_glass_preset_shape(self):
+        preset = look_presets.get_preset("glass")
+        values = preset["values"]
+        # The B-731 contract: mostly transparent, crisp
+        # reflection, a real fresnel rim, refraction declared.
+        self.assertLess(values["alpha"], 0.35)
+        self.assertLess(values["roughness"], 0.1)
+        self.assertEqual(values["metallic"], 0.0)
+        self.assertGreater(values["rim"], 0.5)
+        self.assertGreater(values["refraction_scale"], 0.0)
+        self.assertIn("Compatibility", str(preset["renderer_notes"]))
+
     def test_kuwahara_gate_declaration(self):
         preset = look_presets.get_preset("kuwahara")
         values = preset["values"]
