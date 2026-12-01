@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 78,
+  "script": 79,
   "class": 16,
-  "total": 340
+  "total": 341
  },
  "entries": [
   {
@@ -4265,6 +4265,18 @@
     "script"
    ],
    "source": "ai_loop/flame_driver.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "flipbook_flame_driver",
+   "kind": "script",
+   "description": "Flipbook flame driver (B-2103): the sprite-animation alternative to the B-2001 shader flame. The frames are drawn ONCE into an atlas (build_atlas_image -- called by the look tool at placement time, which saves res://uzu/flame_atlas.png into",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/flipbook_flame_driver.gd",
    "required_capabilities": [],
    "fallback": null
   },

@@ -46,6 +46,22 @@ const EYE_LEVELS := {"standing": UZULook.EYE_LEVEL_STANDING, "low": UZULook.EYE_
 # core through orange to a red edge. Unshaded, so it reads in
 # every renderer, Compatibility included. The strength uniform
 # is driven by UZUFlameDriver together with the kit's light.
+const FLIPBOOK_FLAME_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_opaque;
+uniform sampler2D atlas;
+uniform float frames = 8.0;
+uniform float frame = 0.0;
+uniform float strength = 1.0;
+
+void fragment() {
+	vec2 uv = vec2((UV.x + frame) / frames, UV.y);
+	vec4 tex = texture(atlas, uv);
+	ALBEDO = tex.rgb * strength;
+	ALPHA = tex.a;
+}
+"""
+
 const FLAME_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_opaque;
@@ -599,8 +615,12 @@ func _run(args: PackedStringArray) -> Dictionary:
 			var fscale := _option(args, "scale", "1")
 			if fp.size() != 3 or not fscale.is_valid_float():
 				root.free()
-				return _error("flame needs --position x,y,z [--scale s] [--name N]")
-			var built := _build_flame(root, Vector3(fp[0].to_float(), fp[1].to_float(), fp[2].to_float()), fscale.to_float(), _option(args, "name", "Flame"))
+				return _error("flame needs --position x,y,z [--scale s] [--name N] [--style shader|flipbook]")
+			var fstyle := _option(args, "style", "shader")
+			if fstyle != "shader" and fstyle != "flipbook":
+				root.free()
+				return _error("flame --style needs shader|flipbook")
+			var built := _build_flame(root, Vector3(fp[0].to_float(), fp[1].to_float(), fp[2].to_float()), fscale.to_float(), _option(args, "name", "Flame"), fstyle)
 			if built.has("error"):
 				root.free()
 				return _error(str(built["error"]))
@@ -836,11 +856,14 @@ func _build_cel_water(root: Node, pos: Vector3, size: Vector2) -> Dictionary:
 		"driver": "res://uzu/cel_water.gd"}
 
 
-func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: String) -> Dictionary:
-	# B-2001 flame kit: crossed shader quads (the visible flame),
+func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: String, style: String = "shader") -> Dictionary:
+	# B-2001 flame kit: crossed quads (the visible flame),
 	# the C++ embers, a soft smoke column and a flickering omni
-	# light, driven together by UZUFlameDriver (copied into the
-	# project as res://uzu/flame_driver.gd, the kuwahara pattern).
+	# light, driven together by a driver (copied into the
+	# project as res://uzu/<driver>.gd, the kuwahara pattern).
+	# B-2103: --style flipbook swaps the body's shader for a
+	# precomputed atlas played back in steps, and the driver
+	# for UZUFlipbookFlameDriver (same flicker contract).
 	var existing := root.get_node_or_null(node_name)
 	if existing != null:
 		root.remove_child(existing)
@@ -853,12 +876,13 @@ func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: Stri
 	var parts: Array[String] = []
 	# The visible flame: three crossed quads, one shared material.
 	var shader := Shader.new()
-	shader.code = FLAME_SHADER
+	shader.code = FLIPBOOK_FLAME_SHADER if style == "flipbook" else FLAME_SHADER
 	var flame_material := ShaderMaterial.new()
 	flame_material.shader = shader
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2001 + int(pos.x * 10.0) + int(pos.z * 100.0)
-	flame_material.set_shader_parameter("seed", rng.randf())
+	if style != "flipbook":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 2001 + int(pos.x * 10.0) + int(pos.z * 100.0)
+		flame_material.set_shader_parameter("seed", rng.randf())
 	for i in 3:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(0.95 * scale_factor, 1.35 * scale_factor)
@@ -925,25 +949,41 @@ func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: Stri
 	light.owner = root
 	parts.append("light")
 	# The driver, copied into the project like the kuwahara effect.
-	var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/flame_driver.gd"
+	var driver_name := "flipbook_flame_driver.gd" if style == "flipbook" else "flame_driver.gd"
+	var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/" + driver_name
 	var code := FileAccess.get_file_as_string(driver_source)
 	if code.is_empty():
 		return {"error": "flame driver source not found at " + driver_source}
 	if not DirAccess.dir_exists_absolute("res://uzu"):
 		DirAccess.make_dir_absolute("res://uzu")
-	var out_file := FileAccess.open("res://uzu/flame_driver.gd", FileAccess.WRITE)
+	var out_file := FileAccess.open("res://uzu/" + driver_name, FileAccess.WRITE)
 	if out_file == null:
-		return {"error": "could not write res://uzu/flame_driver.gd"}
+		return {"error": "could not write res://uzu/" + driver_name}
 	out_file.store_string(code)
 	out_file.close()
-	var driver_script := load("res://uzu/flame_driver.gd") as Script
+	var driver_script := load("res://uzu/" + driver_name) as Script
 	if driver_script == null:
 		return {"error": "copied flame driver did not load"}
+	var built := {"node": str(root.get_path_to(flame)), "parts": parts,
+		"driver": "res://uzu/" + driver_name}
+	if style == "flipbook":
+		# Precompute the atlas now and leave it in the project
+		# as a file (B-2103): playback at runtime is just an
+		# index into this image.
+		var tmp := Node3D.new()
+		tmp.set_script(driver_script)
+		var atlas_img := tmp.call("build_atlas_image") as Image
+		tmp.free()
+		if atlas_img == null or atlas_img.is_empty():
+			return {"error": "flipbook atlas generation failed"}
+		if atlas_img.save_png("res://uzu/flame_atlas.png") != OK:
+			return {"error": "could not save res://uzu/flame_atlas.png"}
+		built["atlas"] = "res://uzu/flame_atlas.png"
+		parts.append("atlas")
 	flame.set_script(driver_script)
 	flame.set("base_energy", 2.2)
 	parts.append("driver")
-	return {"node": str(root.get_path_to(flame)), "parts": parts,
-		"driver": "res://uzu/flame_driver.gd"}
+	return built
 
 
 func _sprites(root: Node) -> Array:
