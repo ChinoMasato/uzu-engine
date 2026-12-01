@@ -391,3 +391,5 @@
 - 2026-12-02 B-2101 環境反射の水を統合: `look water --reflect env` で ReflectionProbe の1回撮像＋金属 quad の静的反射（ポリシーに "env" を追加）。見本で鏡像の重心一致（Δx=0.0）・captures=1・lavapipe 参考値で平面反射の約4割のコスト・カメラ移動での維持を実測 pass。カタログ 339・MCP 109。詳細: iterations/2026-12-02-B-2101-envrefl.md
 
 - 2026-12-02 B-2102 セル水を統合: `look water --style cel` で2段色面＋泡ラインの平たいアニメ水（反射なし・最軽量）。見本で水域の92.3%が3色パレット上に乗り、両トーン出現とスクロールの移動を実測 pass。カタログ 340・MCP 109。詳細: iterations/2026-12-02-B-2102-celwater.md
+
+- 2026-12-02 B-2103 フリップブック炎を統合: `look flame --style flipbook` で配置時に8フレームのアトラスを描いてプロジェクトへ残し、8fpsのステップ再生にする。frame_index の保持とステップ、アトラスのファイル読み込み、画素差分の署名を実測 pass。カタログ 341・MCP 109。詳細: iterations/2026-12-02-B-2103-flipflame.md
