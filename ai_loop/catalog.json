@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 75,
+  "script": 76,
   "class": 16,
-  "total": 337
+  "total": 338
  },
  "entries": [
   {
@@ -4493,6 +4493,18 @@
     "script"
    ],
    "source": "ai_loop/pixel_check.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "planar_reflection",
+   "kind": "script",
+   "description": "Planar reflection for a water surface (B-729). A SubViewport with a camera mirrored across this node's plane renders the scene; a quad the size of the water samples that render projectively, so towers, shores and campfires appear in the wat",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/planar_reflection.gd",
    "required_capabilities": [],
    "fallback": null
   },
