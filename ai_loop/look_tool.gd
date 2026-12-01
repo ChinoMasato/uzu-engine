@@ -41,6 +41,48 @@ const LENSES := {"wide": UZULook.LENS_WIDE, "standard": UZULook.LENS_STANDARD, "
 const PARTICLES := {"dust": UZULook.PARTICLES_DUST, "fireflies": UZULook.PARTICLES_FIREFLIES, "snow": UZULook.PARTICLES_SNOW, "embers": UZULook.PARTICLES_EMBERS}
 const EYE_LEVELS := {"standing": UZULook.EYE_LEVEL_STANDING, "low": UZULook.EYE_LEVEL_LOW}
 
+# The flame shader (B-2001): value noise scrolling upward eats
+# into a teardrop profile; the colour ramps white-yellow at the
+# core through orange to a red edge. Unshaded, so it reads in
+# every renderer, Compatibility included. The strength uniform
+# is driven by UZUFlameDriver together with the kit's light.
+const FLAME_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_opaque;
+uniform float strength = 1.0;
+uniform float seed = 0.0;
+
+float fhash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float fnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(fhash(i), fhash(i + vec2(1.0, 0.0)), f.x),
+			mix(fhash(i + vec2(0.0, 1.0)), fhash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void fragment() {
+	float v = 1.0 - UV.y;
+	float rise = TIME * 1.9 + seed * 17.0;
+	float n = fnoise(vec2(UV.x * 3.0 + seed * 9.0, v * 2.2 - rise)) * 0.65
+			+ fnoise(vec2(UV.x * 7.0 - seed * 5.0, v * 5.0 - rise * 1.7)) * 0.35;
+	float sway = (n - 0.5) * 0.45 * v;
+	float profile = sin(3.14159 * clamp(UV.x + sway, 0.0, 1.0));
+	float body = pow(max(profile, 0.0), 0.8) * pow(1.0 - v, 1.25);
+	float intensity = body * (0.75 + 0.6 * n) * strength;
+	float alpha = smoothstep(0.16, 0.55, intensity);
+	vec3 col = mix(vec3(0.85, 0.18, 0.02), vec3(1.0, 0.48, 0.07), clamp(intensity * 1.7, 0.0, 1.0));
+	col = mix(col, vec3(1.0, 0.9, 0.55), clamp((intensity - 0.5) * 2.4, 0.0, 1.0) * (1.0 - v));
+	ALBEDO = col * 1.7;
+	ALPHA = alpha;
+}
+"""
+
 # The film finish post shader (B-1603; B-1903 extension uniforms are
 # declared here with defaults off and wired by that item). A canvas
 # shader over the screen texture, so it works in every renderer,
@@ -244,7 +286,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -511,6 +553,17 @@ func _run(args: PackedStringArray) -> Dictionary:
 				root.free()
 				return _error("lamp needs --position x,y,z")
 			done = UZULook.add_lamp(root, Vector3(p[0].to_float(), p[1].to_float(), p[2].to_float()), quality)
+		"flame":
+			var fp := _option(args, "position", "0,0,0").split(",")
+			var fscale := _option(args, "scale", "1")
+			if fp.size() != 3 or not fscale.is_valid_float():
+				root.free()
+				return _error("flame needs --position x,y,z [--scale s] [--name N]")
+			var built := _build_flame(root, Vector3(fp[0].to_float(), fp[1].to_float(), fp[2].to_float()), fscale.to_float(), _option(args, "name", "Flame"))
+			if built.has("error"):
+				root.free()
+				return _error(str(built["error"]))
+			done = built
 		"camera":
 			var node_path := _option(args, "node")
 			var camera: Camera3D = root.get_node_or_null(node_path) as Camera3D if not node_path.is_empty() else null
@@ -593,6 +646,115 @@ func _run(args: PackedStringArray) -> Dictionary:
 	done["command"] = command
 	done["scene"] = scene_path
 	return done
+
+
+func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: String) -> Dictionary:
+	# B-2001 flame kit: crossed shader quads (the visible flame),
+	# the C++ embers, a soft smoke column and a flickering omni
+	# light, driven together by UZUFlameDriver (copied into the
+	# project as res://uzu/flame_driver.gd, the kuwahara pattern).
+	var existing := root.get_node_or_null(node_name)
+	if existing != null:
+		root.remove_child(existing)
+		existing.free()
+	var flame := Node3D.new()
+	flame.name = node_name
+	flame.position = pos
+	root.add_child(flame)
+	flame.owner = root
+	var parts: Array[String] = []
+	# The visible flame: three crossed quads, one shared material.
+	var shader := Shader.new()
+	shader.code = FLAME_SHADER
+	var flame_material := ShaderMaterial.new()
+	flame_material.shader = shader
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2001 + int(pos.x * 10.0) + int(pos.z * 100.0)
+	flame_material.set_shader_parameter("seed", rng.randf())
+	for i in 3:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.95 * scale_factor, 1.35 * scale_factor)
+		var mi := MeshInstance3D.new()
+		mi.name = "FlameQuad%d" % i
+		mi.mesh = quad
+		mi.material_override = flame_material
+		mi.position = Vector3(0.0, 0.62 * scale_factor, 0.0)
+		mi.rotation.y = float(i) * PI / 3.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.add_child(mi)
+		mi.owner = root
+	parts.append("flame quads x3")
+	# Sparks: the existing C++ embers, tightly boxed.
+	var embers: GPUParticles3D = UZULook.create_particles(UZULook.PARTICLES_EMBERS, Vector3(0.3, 0.7, 0.3) * scale_factor)
+	embers.name = "Embers"
+	embers.position = Vector3(0.0, 0.35 * scale_factor, 0.0)
+	flame.add_child(embers)
+	embers.owner = root
+	parts.append("embers")
+	# Smoke: a slow, soft column that thins as it rises.
+	var smoke := GPUParticles3D.new()
+	smoke.name = "Smoke"
+	smoke.amount = 10
+	smoke.lifetime = 3.0
+	smoke.position = Vector3(0.0, 1.1 * scale_factor, 0.0)
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3(0.0, 1.0, 0.0)
+	process.spread = 10.0
+	process.initial_velocity_min = 0.35 * scale_factor
+	process.initial_velocity_max = 0.55 * scale_factor
+	process.gravity = Vector3(0.0, 0.12, 0.0)
+	process.scale_min = 0.4 * scale_factor
+	process.scale_max = 0.7 * scale_factor
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.23, 0.23, 0.25, 0.32))
+	gradient.set_color(1, Color(0.23, 0.23, 0.25, 0.0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = gradient
+	process.color_ramp = ramp
+	smoke.process_material = process
+	var smoke_quad := QuadMesh.new()
+	smoke_quad.size = Vector2(0.9, 0.9) * scale_factor
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.albedo_color = Color(1, 1, 1, 1)
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smoke_quad.material = smoke_material
+	smoke.draw_pass_1 = smoke_quad
+	flame.add_child(smoke)
+	smoke.owner = root
+	parts.append("smoke")
+	# The light the driver flickers.
+	var light := OmniLight3D.new()
+	light.name = "FlameLight"
+	light.position = Vector3(0.0, 0.85 * scale_factor, 0.0)
+	light.light_color = Color(1.0, 0.55, 0.2)
+	light.light_energy = 2.2
+	light.omni_range = 6.5 * scale_factor
+	light.shadow_enabled = false
+	flame.add_child(light)
+	light.owner = root
+	parts.append("light")
+	# The driver, copied into the project like the kuwahara effect.
+	var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/flame_driver.gd"
+	var code := FileAccess.get_file_as_string(driver_source)
+	if code.is_empty():
+		return {"error": "flame driver source not found at " + driver_source}
+	if not DirAccess.dir_exists_absolute("res://uzu"):
+		DirAccess.make_dir_absolute("res://uzu")
+	var out_file := FileAccess.open("res://uzu/flame_driver.gd", FileAccess.WRITE)
+	if out_file == null:
+		return {"error": "could not write res://uzu/flame_driver.gd"}
+	out_file.store_string(code)
+	out_file.close()
+	var driver_script := load("res://uzu/flame_driver.gd") as Script
+	if driver_script == null:
+		return {"error": "copied flame driver did not load"}
+	flame.set_script(driver_script)
+	flame.set("base_energy", 2.2)
+	parts.append("driver")
+	return {"node": str(root.get_path_to(flame)), "parts": parts,
+		"driver": "res://uzu/flame_driver.gd"}
 
 
 func _sprites(root: Node) -> Array:
