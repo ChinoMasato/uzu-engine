@@ -375,3 +375,5 @@
 - 2026-11-30 B-1905 anime-check を統合し Phase 19 を締めた（残るは B-1904 の RTX 4050 実測ゲートのみ）: uzu-anime-check/1 が既存スクショ＋状態ダンプから陰影の量子化／セルの影／ステップモーション／ペイント固定／wobble を項目別に判定し、game_diagnose にも載る。崩し見本4種＋wobble 違反を単体テストで検出、実フレームの正常見本で pass。カタログ 319・MCP 102。詳細: iterations/2026-11-30-B-1905-animecheck.md
 
 - 2026-12-01 B-731 ガラスの標準マテリアルを統合: look_presets の glass 宣言＋ `look glass`／MCP look_glass の1コール適用（透明度＋フレネル縁光＋反射、屈折は Forward+/Mobile、Compatibility は半透明＋縁光＋反射で代替）。見本（窓＋瓶、赤壁）で両レンダラーとも透けと瓶の縁光を実フレーム測定。カタログ 321・MCP 103。詳細: iterations/2026-12-01-B-731-glass.md
+
+- 2026-12-01 B-1212 ピクセルアート描画プリセットを統合: `look pixel-preset` の1コールで規律一式（ベース解像度／viewport＋整数スケール／Nearest／2Dスナップ／フォントAAオフ）をプロジェクト設定へ。検証は新規 pixel-check（整数倍＋ブロック単色性）。見本で適用前 fail（均一率0.22）→適用後 pass（1.0）。カタログ 326・MCP 105。詳細: iterations/2026-12-01-B-1212-pixelpreset.md
