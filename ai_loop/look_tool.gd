@@ -630,11 +630,11 @@ func _run(args: PackedStringArray) -> Dictionary:
 			var escale := _option(args, "scale", "1")
 			if ep.size() != 3 or not escale.is_valid_float():
 				root.free()
-				return _error("explosion needs --position x,y,z [--scale s] [--name N] [--auto] [--style recipe|cel]")
+				return _error("explosion needs --position x,y,z [--scale s] [--name N] [--auto] [--style recipe|cel|flipbook]")
 			var estyle := _option(args, "style", "recipe")
-			if estyle != "recipe" and estyle != "cel":
+			if estyle != "recipe" and estyle != "cel" and estyle != "flipbook":
 				root.free()
-				return _error("explosion --style needs recipe|cel")
+				return _error("explosion --style needs recipe|cel|flipbook")
 			var ename := _option(args, "name", "Explosion")
 			var old_boom := root.get_node_or_null(ename)
 			if old_boom != null:
@@ -643,7 +643,13 @@ func _run(args: PackedStringArray) -> Dictionary:
 			# The driver, copied into the project (kuwahara pattern).
 			# B-2105: --style cel swaps in the toon-shell driver
 			# (same state contract and recipe timings).
-			var driver_name := "cel_explosion_driver.gd" if estyle == "cel" else "explosion_driver.gd"
+			# B-2106: --style flipbook swaps in the atlas driver
+			# and precomputes its atlas into the project.
+			var driver_name := "explosion_driver.gd"
+			if estyle == "cel":
+				driver_name = "cel_explosion_driver.gd"
+			elif estyle == "flipbook":
+				driver_name = "flipbook_explosion_driver.gd"
 			var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/" + driver_name
 			var code := FileAccess.get_file_as_string(driver_source)
 			if code.is_empty():
@@ -670,6 +676,20 @@ func _run(args: PackedStringArray) -> Dictionary:
 			boom.set("size_scale", escale.to_float())
 			boom.set("auto_trigger", args.has("--auto"))
 			done = {"node": str(root.get_path_to(boom)), "driver": "res://uzu/" + driver_name, "auto_trigger": args.has("--auto"), "style": estyle, "recipe": "explosion (B-1109 timings; recipe driver or cel driver by --style)"}
+			if estyle == "flipbook":
+				# Precompute the atlas now and leave it in the
+				# project as a file (B-2106, the B-2103 pattern).
+				var tmp := Node3D.new()
+				tmp.set_script(driver_script)
+				var atlas_img := tmp.call("build_atlas_image") as Image
+				tmp.free()
+				if atlas_img == null or atlas_img.is_empty():
+					root.free()
+					return _error("flipbook explosion atlas generation failed")
+				if atlas_img.save_png("res://uzu/explosion_atlas.png") != OK:
+					root.free()
+					return _error("could not save res://uzu/explosion_atlas.png")
+				done["atlas"] = "res://uzu/explosion_atlas.png"
 		"camera":
 			var node_path := _option(args, "node")
 			var camera: Camera3D = root.get_node_or_null(node_path) as Camera3D if not node_path.is_empty() else null
