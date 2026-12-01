@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 76,
+  "script": 77,
   "class": 16,
-  "total": 338
+  "total": 339
  },
  "entries": [
   {
@@ -4205,6 +4205,18 @@
     "script"
    ],
    "source": "ai_loop/engine_tool.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "env_reflection",
+   "kind": "script",
+   "description": "Environment reflection for a water surface (B-2101). The cheap, static-scene alternative to the planar mirror (B-729): a ReflectionProbe at the water's centre captures the surroundings ONCE (the precompute principle), and a metallic quad wi",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/env_reflection.gd",
    "required_capabilities": [],
    "fallback": null
   },
