@@ -1,0 +1,29 @@
+; Engine configuration file.
+; U.ZU Engine sample: pixel-art discipline stage (B-1212).
+; A 16x16 sprite shown large. The project starts with engine
+; defaults (linear canvas filtering), so the texel edges blur;
+; `uzu.py look pixel-preset` applies the discipline and
+; verify_pixel.py measures before/after with pixel_check.
+
+config_version=5
+
+[application]
+
+config/name="Pixel-Art Stage - U.ZU Engine sample"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[autoload]
+
+UZUTelemetry="*res://telemetry.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"

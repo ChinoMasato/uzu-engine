@@ -221,3 +221,4 @@
 | B-1904 桑原フィルター試作 | リード | agent/b-1904-kuwahara | ai_loop/kuwahara_effect.gd（新規）, ai_loop/look_tool.gd（kuwahara コマンド・非公開）, ai_loop/samples/kuwahara_demo/（新規） | 試作済み（実測ゲート待ち） | 2026-11-30 |
 | B-1905 anime-check | リード | agent/b-1905-animecheck | ai_loop/anime_check.py（新規）, ai_loop/uzu.py（anime-check）, ai_loop/mcp_server.py（anime_check）, ai_loop/game_diagnose.py（anime セクション）, ai_loop/samples/anime_demo/verify_anime_check.py（新規） | 反映済み | 2026-11-30 |
 | B-731 ガラス標準マテリアル | リード | agent/b-731-glass | ai_loop/look_presets.py（glass 宣言）, ai_loop/look_tool.gd（glass コマンド）, ai_loop/mcp_server.py（look_glass）, ai_loop/samples/glass_demo/（新規） | 反映済み | 2026-12-01 |
+| B-1212 ピクセルアート描画プリセット | リード | agent/b-1212-pixelpreset | ai_loop/look_tool.gd（pixel-preset コマンド）, ai_loop/pixel_check.py（新規）, ai_loop/uzu.py（pixel-check）, ai_loop/mcp_server.py（look_pixel_preset／pixel_check）, ai_loop/samples/pixel_demo/（新規） | 反映済み | 2026-12-01 |
