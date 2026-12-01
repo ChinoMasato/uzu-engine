@@ -383,3 +383,5 @@
 - 2026-12-02 B-2001 炎キットを統合: `look flame` で炎シェーダー（芯=白黄→縁=赤）＋火の粉＋煙＋明滅灯りを1コール配置。ドライバが光と炎を同じ明滅値で連動し状態として読める。見本（焚き火＋松明）で色階調・動き・地面の明滅を実測 pass。カタログ 334・MCP 108。詳細: iterations/2026-12-02-B-2001-flame.md
 
 - 2026-12-02 B-2002 爆発ドライバを統合: B-1109 レシピ（explosion 1.93s）を UZUExplosionDriver が実再生（フラッシュ／光／火花／破片／リング／煙）。`look explosion` で配置、状態（active／shake／last_sfx）も読める。実フレームで明るさのピーク→減衰→残留なしとリング拡大を確認。粒子の色ランプが draw pass に乗らない問題も発見し B-2001 の煙と合わせて修正。カタログ 337・MCP 109。詳細: iterations/2026-12-02-B-2002-explosion.md
+
+- 2026-12-02 B-729 水面の平面反射を統合: `look water --reflect` で鏡像カメラ＋SubViewport の平面反射（ティア high/medium/low、共有ポリシー `uzu/reflection/policy`）。見本 reflection_demo で ablation（水域の赤優位画素 0→350）と鏡像の幾何（重心が直接像の真下・Δx=1.1）を実測 pass。重さは lavapipe 参考値 +18.3 ms/frame を記録、RTX 4050 実測は残件。カタログ 338・MCP 109。詳細: iterations/2026-12-02-B-729-reflection.md
