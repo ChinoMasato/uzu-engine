@@ -377,3 +377,5 @@
 - 2026-12-01 B-731 ガラスの標準マテリアルを統合: look_presets の glass 宣言＋ `look glass`／MCP look_glass の1コール適用（透明度＋フレネル縁光＋反射、屈折は Forward+/Mobile、Compatibility は半透明＋縁光＋反射で代替）。見本（窓＋瓶、赤壁）で両レンダラーとも透けと瓶の縁光を実フレーム測定。カタログ 321・MCP 103。詳細: iterations/2026-12-01-B-731-glass.md
 
 - 2026-12-01 B-1212 ピクセルアート描画プリセットを統合: `look pixel-preset` の1コールで規律一式（ベース解像度／viewport＋整数スケール／Nearest／2Dスナップ／フォントAAオフ）をプロジェクト設定へ。検証は新規 pixel-check（整数倍＋ブロック単色性）。見本で適用前 fail（均一率0.22）→適用後 pass（1.0）。カタログ 326・MCP 105。詳細: iterations/2026-12-01-B-1212-pixelpreset.md
+
+- 2026-12-01 B-1407 コード共有を統合: uzu-share-code/1（版＋zlib/raw＋CRC-32 を base32 化、4文字区切り）。share-encode／share-decode と MCP を配線。往復一致・1文字改変検出・上限エラーをテスト8件＋CLI 実走で確認。16文字の目安は小ペイロード限定と iterations に明記。カタログ 331・MCP 107。詳細: iterations/2026-12-01-B-1407-sharecode.md
