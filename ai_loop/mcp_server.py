@@ -207,6 +207,25 @@ TOOLS = {
         },
         ["source"],
     ),
+    "share_encode": (
+        "share-encode",
+        "",
+        "Encode a small JSON value (a versus setup, a custom-stage recipe) into a serverless share code (uzu-share-code/1, B-1407): zlib compression when it helps, a CRC-32 checksum so a mistyped or tampered character is a structured error, base32 grouped in 4s for reading aloud. Caps: 4096 JSON bytes / 1024 code characters. Returns the code and its real length.",
+        {
+            "source": _str("Path to the JSON file to encode"),
+        },
+        ["source"],
+    ),
+    "share_decode": (
+        "share-decode",
+        "",
+        "Decode a share code (uzu-share-code/1, B-1407) back to the original JSON value. The CRC-32 is verified before parsing, so mistyped or changed codes come back as errors, never as silently different data. --out also writes the JSON to a file.",
+        {
+            "code": _str("The share code, e.g. 'MFRGG-2DFMY-...'"),
+            "out": _str("Also write the decoded JSON to this path"),
+        },
+        ["code"],
+    ),
     "pixel_check": (
         "pixel-check",
         "",
