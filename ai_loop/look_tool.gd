@@ -386,31 +386,49 @@ func _run(args: PackedStringArray) -> Dictionary:
 						root.free()
 						return _error("--%s needs a number" % flag)
 					options[numbers[flag]] = value.to_float()
-			var water: MeshInstance3D = UZULook.add_water(root, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), options)
-			done = {"node": str(root.get_path_to(water)), "size": [water.mesh.size.x, water.mesh.size.y], "options": options.keys()}
-			# B-729: a true planar reflection on top of the water.
-			# The tier is the project policy (uzu/reflection/
-			# policy) unless --reflect names one; the policy is
-			# the shared key other reflection consumers read.
-			var reflect := _option(args, "reflect")
-			if reflect.is_empty():
-				reflect = str(ProjectSettings.get_setting("uzu/reflection/policy", "off"))
-			if reflect != "off":
-				if not ["low", "medium", "high", "env"].has(reflect):
+			# B-2102: --style cel swaps the shader water for
+			# the flat anime-look build (no reflection -- that
+			# absence is the method's character).
+			var style := _option(args, "style", "shader")
+			if style != "shader" and style != "cel":
+				root.free()
+				return _error("water --style needs shader|cel")
+			if style == "cel":
+				if not _option(args, "reflect").is_empty() and _option(args, "reflect") != "off":
 					root.free()
-					return _error("--reflect needs off|low|medium|high|env")
-				ProjectSettings.set_setting("uzu/reflection/policy", reflect)
-				ProjectSettings.save()
-				var built: Dictionary
-				if reflect == "env":
-					# B-2101: the static-capture alternative.
-					built = _build_env_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()))
-				else:
-					built = _build_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), reflect)
-				if built.has("error"):
+					return _error("--style cel has no reflection; drop --reflect or use the shader water")
+				var cel_built := _build_cel_water(root, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()))
+				if cel_built.has("error"):
 					root.free()
-					return _error(str(built["error"]))
-				done["reflection"] = built
+					return _error(str(cel_built["error"]))
+				done = {"node": cel_built["node"], "size": [ws[0].to_float(), ws[1].to_float()], "style": "cel"}
+			else:
+				var water: MeshInstance3D = UZULook.add_water(root, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), options)
+				done = {"node": str(root.get_path_to(water)), "size": [water.mesh.size.x, water.mesh.size.y], "options": options.keys()}
+				# B-729: a true planar reflection on top of the
+				# water. The tier is the project policy
+				# (uzu/reflection/policy) unless --reflect names
+				# one; the policy is the shared key other
+				# reflection consumers read.
+				var reflect := _option(args, "reflect")
+				if reflect.is_empty():
+					reflect = str(ProjectSettings.get_setting("uzu/reflection/policy", "off"))
+				if reflect != "off":
+					if not ["low", "medium", "high", "env"].has(reflect):
+						root.free()
+						return _error("--reflect needs off|low|medium|high|env")
+					ProjectSettings.set_setting("uzu/reflection/policy", reflect)
+					ProjectSettings.save()
+					var built: Dictionary
+					if reflect == "env":
+						# B-2101: the static-capture alternative.
+						built = _build_env_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()))
+					else:
+						built = _build_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), reflect)
+					if built.has("error"):
+						root.free()
+						return _error(str(built["error"]))
+					done["reflection"] = built
 		"palette":
 			var envs := root.find_children("*", "WorldEnvironment", true, false)
 			if envs.is_empty():
@@ -783,6 +801,39 @@ func _build_env_reflection(root: Node, water: MeshInstance3D, pos: Vector3, size
 	return {"node": str(root.get_path_to(node)), "tier": "env",
 		"driver": "res://uzu/env_reflection.gd",
 		"policy_setting": "uzu/reflection/policy"}
+
+
+func _build_cel_water(root: Node, pos: Vector3, size: Vector2) -> Dictionary:
+	# B-2102: attach a UZUCelWater -- the flat anime-look
+	# water. The driver is copied into the project (the
+	# kuwahara pattern); it builds its quad in _ready.
+	var existing := root.get_node_or_null("WaterCel")
+	if existing != null:
+		root.remove_child(existing)
+		existing.free()
+	var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/cel_water.gd"
+	var code := FileAccess.get_file_as_string(driver_source)
+	if code.is_empty():
+		return {"error": "cel water source not found at " + driver_source}
+	if not DirAccess.dir_exists_absolute("res://uzu"):
+		DirAccess.make_dir_absolute("res://uzu")
+	var out_file := FileAccess.open("res://uzu/cel_water.gd", FileAccess.WRITE)
+	if out_file == null:
+		return {"error": "could not write res://uzu/cel_water.gd"}
+	out_file.store_string(code)
+	out_file.close()
+	var driver_script := load("res://uzu/cel_water.gd") as Script
+	if driver_script == null:
+		return {"error": "copied cel water driver did not load"}
+	var node := Node3D.new()
+	node.name = "WaterCel"
+	node.position = pos
+	root.add_child(node)
+	node.owner = root
+	node.set_script(driver_script)
+	node.set("size", size)
+	return {"node": str(root.get_path_to(node)),
+		"driver": "res://uzu/cel_water.gd"}
 
 
 func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: String) -> Dictionary:
