@@ -630,27 +630,34 @@ func _run(args: PackedStringArray) -> Dictionary:
 			var escale := _option(args, "scale", "1")
 			if ep.size() != 3 or not escale.is_valid_float():
 				root.free()
-				return _error("explosion needs --position x,y,z [--scale s] [--name N] [--auto]")
+				return _error("explosion needs --position x,y,z [--scale s] [--name N] [--auto] [--style recipe|cel]")
+			var estyle := _option(args, "style", "recipe")
+			if estyle != "recipe" and estyle != "cel":
+				root.free()
+				return _error("explosion --style needs recipe|cel")
 			var ename := _option(args, "name", "Explosion")
 			var old_boom := root.get_node_or_null(ename)
 			if old_boom != null:
 				root.remove_child(old_boom)
 				old_boom.free()
 			# The driver, copied into the project (kuwahara pattern).
-			var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/explosion_driver.gd"
+			# B-2105: --style cel swaps in the toon-shell driver
+			# (same state contract and recipe timings).
+			var driver_name := "cel_explosion_driver.gd" if estyle == "cel" else "explosion_driver.gd"
+			var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/" + driver_name
 			var code := FileAccess.get_file_as_string(driver_source)
 			if code.is_empty():
 				root.free()
 				return _error("explosion driver source not found at " + driver_source)
 			if not DirAccess.dir_exists_absolute("res://uzu"):
 				DirAccess.make_dir_absolute("res://uzu")
-			var out_file := FileAccess.open("res://uzu/explosion_driver.gd", FileAccess.WRITE)
+			var out_file := FileAccess.open("res://uzu/" + driver_name, FileAccess.WRITE)
 			if out_file == null:
 				root.free()
-				return _error("could not write res://uzu/explosion_driver.gd")
+				return _error("could not write res://uzu/" + driver_name)
 			out_file.store_string(code)
 			out_file.close()
-			var driver_script := load("res://uzu/explosion_driver.gd") as Script
+			var driver_script := load("res://uzu/" + driver_name) as Script
 			if driver_script == null:
 				root.free()
 				return _error("copied explosion driver did not load")
@@ -662,7 +669,7 @@ func _run(args: PackedStringArray) -> Dictionary:
 			boom.set_script(driver_script)
 			boom.set("size_scale", escale.to_float())
 			boom.set("auto_trigger", args.has("--auto"))
-			done = {"node": str(root.get_path_to(boom)), "driver": "res://uzu/explosion_driver.gd", "auto_trigger": args.has("--auto"), "recipe": "explosion (B-1109, played by UZUExplosionDriver)"}
+			done = {"node": str(root.get_path_to(boom)), "driver": "res://uzu/" + driver_name, "auto_trigger": args.has("--auto"), "style": estyle, "recipe": "explosion (B-1109 timings; recipe driver or cel driver by --style)"}
 		"camera":
 			var node_path := _option(args, "node")
 			var camera: Camera3D = root.get_node_or_null(node_path) as Camera3D if not node_path.is_empty() else null
