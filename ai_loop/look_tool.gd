@@ -286,7 +286,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "explosion", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -564,6 +564,44 @@ func _run(args: PackedStringArray) -> Dictionary:
 				root.free()
 				return _error(str(built["error"]))
 			done = built
+		"explosion":
+			var ep := _option(args, "position", "0,0.5,0").split(",")
+			var escale := _option(args, "scale", "1")
+			if ep.size() != 3 or not escale.is_valid_float():
+				root.free()
+				return _error("explosion needs --position x,y,z [--scale s] [--name N] [--auto]")
+			var ename := _option(args, "name", "Explosion")
+			var old_boom := root.get_node_or_null(ename)
+			if old_boom != null:
+				root.remove_child(old_boom)
+				old_boom.free()
+			# The driver, copied into the project (kuwahara pattern).
+			var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/explosion_driver.gd"
+			var code := FileAccess.get_file_as_string(driver_source)
+			if code.is_empty():
+				root.free()
+				return _error("explosion driver source not found at " + driver_source)
+			if not DirAccess.dir_exists_absolute("res://uzu"):
+				DirAccess.make_dir_absolute("res://uzu")
+			var out_file := FileAccess.open("res://uzu/explosion_driver.gd", FileAccess.WRITE)
+			if out_file == null:
+				root.free()
+				return _error("could not write res://uzu/explosion_driver.gd")
+			out_file.store_string(code)
+			out_file.close()
+			var driver_script := load("res://uzu/explosion_driver.gd") as Script
+			if driver_script == null:
+				root.free()
+				return _error("copied explosion driver did not load")
+			var boom := Node3D.new()
+			boom.name = ename
+			boom.position = Vector3(ep[0].to_float(), ep[1].to_float(), ep[2].to_float())
+			root.add_child(boom)
+			boom.owner = root
+			boom.set_script(driver_script)
+			boom.set("size_scale", escale.to_float())
+			boom.set("auto_trigger", args.has("--auto"))
+			done = {"node": str(root.get_path_to(boom)), "driver": "res://uzu/explosion_driver.gd", "auto_trigger": args.has("--auto"), "recipe": "explosion (B-1109, played by UZUExplosionDriver)"}
 		"camera":
 			var node_path := _option(args, "node")
 			var camera: Camera3D = root.get_node_or_null(node_path) as Camera3D if not node_path.is_empty() else null
@@ -719,6 +757,7 @@ func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: Stri
 	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smoke_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smoke_material.vertex_color_use_as_albedo = true
 	smoke_quad.material = smoke_material
 	smoke.draw_pass_1 = smoke_quad
 	flame.add_child(smoke)
