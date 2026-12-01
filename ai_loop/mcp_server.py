@@ -386,6 +386,7 @@ TOOLS = {
             "position": _str("Where the flame base sits, as 'x,y,z'"),
             "scale": _str("Flame size multiplier (default 1; a torch is about 0.45)"),
             "name": _str("Node name (default 'Flame'); re-applying replaces it"),
+            "style": _str("Flame body method: shader (B-2001, default) | flipbook (B-2103: a precomputed 8-frame atlas saved to res://uzu/flame_atlas.png, played back in steps by UZUFlipbookFlameDriver; frame_index/flicker_value/phase are readable state)"),
             "out": _str("Save path; defaults to overwriting the scene"),
         },
         ["scene", "position"],
