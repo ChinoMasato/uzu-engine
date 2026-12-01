@@ -396,12 +396,17 @@ func _run(args: PackedStringArray) -> Dictionary:
 			if reflect.is_empty():
 				reflect = str(ProjectSettings.get_setting("uzu/reflection/policy", "off"))
 			if reflect != "off":
-				if not ["low", "medium", "high"].has(reflect):
+				if not ["low", "medium", "high", "env"].has(reflect):
 					root.free()
-					return _error("--reflect needs off|low|medium|high")
+					return _error("--reflect needs off|low|medium|high|env")
 				ProjectSettings.set_setting("uzu/reflection/policy", reflect)
 				ProjectSettings.save()
-				var built := _build_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), reflect)
+				var built: Dictionary
+				if reflect == "env":
+					# B-2101: the static-capture alternative.
+					built = _build_env_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()))
+				else:
+					built = _build_reflection(root, water, Vector3(wp[0].to_float(), wp[1].to_float(), wp[2].to_float()), Vector2(ws[0].to_float(), ws[1].to_float()), reflect)
 				if built.has("error"):
 					root.free()
 					return _error(str(built["error"]))
@@ -739,6 +744,44 @@ func _build_reflection(root: Node, water: MeshInstance3D, pos: Vector3, size: Ve
 	node.set("tier", tier)
 	return {"node": str(root.get_path_to(node)), "tier": tier,
 		"driver": "res://uzu/planar_reflection.gd",
+		"policy_setting": "uzu/reflection/policy"}
+
+
+func _build_env_reflection(root: Node, water: MeshInstance3D, pos: Vector3, size: Vector2) -> Dictionary:
+	# B-2101: attach a UZUEnvReflection over the water -- the
+	# static-capture alternative to the planar mirror. Same
+	# node name as the planar build so switching the policy
+	# replaces the old reflection instead of stacking. The
+	# driver is copied into the project (the kuwahara pattern).
+	water.layers = 1 << 1
+	var existing := root.get_node_or_null("WaterReflection")
+	if existing != null:
+		root.remove_child(existing)
+		existing.free()
+	var driver_source: String = (get_script() as Resource).resource_path.get_base_dir() + "/env_reflection.gd"
+	var code := FileAccess.get_file_as_string(driver_source)
+	if code.is_empty():
+		return {"error": "env reflection source not found at " + driver_source}
+	if not DirAccess.dir_exists_absolute("res://uzu"):
+		DirAccess.make_dir_absolute("res://uzu")
+	var out_file := FileAccess.open("res://uzu/env_reflection.gd", FileAccess.WRITE)
+	if out_file == null:
+		return {"error": "could not write res://uzu/env_reflection.gd"}
+	out_file.store_string(code)
+	out_file.close()
+	var driver_script := load("res://uzu/env_reflection.gd") as Script
+	if driver_script == null:
+		return {"error": "copied env reflection driver did not load"}
+	var node := Node3D.new()
+	node.name = "WaterReflection"
+	node.position = pos + Vector3(0.0, 0.02, 0.0)
+	root.add_child(node)
+	node.owner = root
+	node.set_script(driver_script)
+	node.set("size", size)
+	node.set("tier", "env")
+	return {"node": str(root.get_path_to(node)), "tier": "env",
+		"driver": "res://uzu/env_reflection.gd",
 		"policy_setting": "uzu/reflection/policy"}
 
 
