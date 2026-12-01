@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 79,
+  "script": 80,
   "class": 16,
-  "total": 341
+  "total": 342
  },
  "entries": [
   {
@@ -4097,6 +4097,18 @@
     "script"
    ],
    "source": "ai_loop/catalog.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "cel_explosion_driver",
+   "kind": "script",
+   "description": "Cel explosion (B-2105): the anime-style alternative to the B-2002 recipe playback. One sphere banded by view angle into three flat colours (white core, yellow mid, orange rim) grows in quantised steps, shifts its colour bands in steps, then",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/cel_explosion_driver.gd",
    "required_capabilities": [],
    "fallback": null
   },
