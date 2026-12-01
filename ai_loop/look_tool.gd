@@ -615,11 +615,11 @@ func _run(args: PackedStringArray) -> Dictionary:
 			var fscale := _option(args, "scale", "1")
 			if fp.size() != 3 or not fscale.is_valid_float():
 				root.free()
-				return _error("flame needs --position x,y,z [--scale s] [--name N] [--style shader|flipbook]")
+				return _error("flame needs --position x,y,z [--scale s] [--name N] [--style shader|flipbook|particles]")
 			var fstyle := _option(args, "style", "shader")
-			if fstyle != "shader" and fstyle != "flipbook":
+			if fstyle != "shader" and fstyle != "flipbook" and fstyle != "particles":
 				root.free()
-				return _error("flame --style needs shader|flipbook")
+				return _error("flame --style needs shader|flipbook|particles")
 			var built := _build_flame(root, Vector3(fp[0].to_float(), fp[1].to_float(), fp[2].to_float()), fscale.to_float(), _option(args, "name", "Flame"), fstyle)
 			if built.has("error"):
 				root.free()
@@ -823,6 +823,22 @@ func _build_env_reflection(root: Node, water: MeshInstance3D, pos: Vector3, size
 		"policy_setting": "uzu/reflection/policy"}
 
 
+func _radial_sprite_texture() -> ImageTexture:
+	# A soft round sprite for particle draw passes (B-2104):
+	# white core fading to a transparent rim, drawn once on
+	# the CPU; the particle colour ramp supplies the colour
+	# (the material sets vertex_color_use_as_albedo).
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var centre := Vector2(n - 1, n - 1) * 0.5
+	for y in n:
+		for x in n:
+			var d: float = Vector2(x, y).distance_to(centre) / (n * 0.5)
+			var a: float = clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a))
+	return ImageTexture.create_from_image(img)
+
+
 func _build_cel_water(root: Node, pos: Vector3, size: Vector2) -> Dictionary:
 	# B-2102: attach a UZUCelWater -- the flat anime-look
 	# water. The driver is copied into the project (the
@@ -874,28 +890,83 @@ func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: Stri
 	root.add_child(flame)
 	flame.owner = root
 	var parts: Array[String] = []
-	# The visible flame: three crossed quads, one shared material.
-	var shader := Shader.new()
-	shader.code = FLIPBOOK_FLAME_SHADER if style == "flipbook" else FLAME_SHADER
-	var flame_material := ShaderMaterial.new()
-	flame_material.shader = shader
-	if style != "flipbook":
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 2001 + int(pos.x * 10.0) + int(pos.z * 100.0)
-		flame_material.set_shader_parameter("seed", rng.randf())
-	for i in 3:
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.95 * scale_factor, 1.35 * scale_factor)
-		var mi := MeshInstance3D.new()
-		mi.name = "FlameQuad%d" % i
-		mi.mesh = quad
-		mi.material_override = flame_material
-		mi.position = Vector3(0.0, 0.62 * scale_factor, 0.0)
-		mi.rotation.y = float(i) * PI / 3.0
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.add_child(mi)
-		mi.owner = root
-	parts.append("flame quads x3")
+	if style == "particles":
+		# B-2104: no quads at all -- the flame body is a
+		# particle column (soft radial sprites, colour ramp
+		# core->edge, shrinking as they rise). Billboards face
+		# the camera from any angle, which is the method's
+		# character. The driver stays UZUFlameDriver: its
+		# flicker contract covers the light, and the particles
+		# supply the motion.
+		var body := GPUParticles3D.new()
+		body.name = "FlameParticles"
+		body.amount = 42
+		body.lifetime = 0.6
+		body.position = Vector3(0.0, 0.15 * scale_factor, 0.0)
+		var proc := ParticleProcessMaterial.new()
+		proc.direction = Vector3(0.0, 1.0, 0.0)
+		proc.spread = 14.0
+		proc.initial_velocity_min = 1.0 * scale_factor
+		proc.initial_velocity_max = 1.5 * scale_factor
+		proc.gravity = Vector3(0.0, 0.7, 0.0)
+		proc.damping_min = 0.3
+		proc.damping_max = 0.6
+		proc.scale_min = 0.30 * scale_factor
+		proc.scale_max = 0.52 * scale_factor
+		var shrink := Curve.new()
+		shrink.add_point(Vector2(0.0, 0.55))
+		shrink.add_point(Vector2(0.3, 1.0))
+		shrink.add_point(Vector2(1.0, 0.12))
+		var shrink_tex := CurveTexture.new()
+		shrink_tex.curve = shrink
+		proc.scale_curve = shrink_tex
+		var body_gradient := Gradient.new()
+		body_gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.75, 1.0])
+		body_gradient.colors = PackedColorArray([
+				Color(1.0, 0.93, 0.72, 0.9),
+				Color(1.0, 0.55, 0.15, 0.85),
+				Color(0.85, 0.20, 0.03, 0.5),
+				Color(0.60, 0.05, 0.01, 0.0)])
+		var body_ramp := GradientTexture1D.new()
+		body_ramp.gradient = body_gradient
+		proc.color_ramp = body_ramp
+		body.process_material = proc
+		var puff := QuadMesh.new()
+		puff.size = Vector2(0.62, 0.62) * scale_factor
+		var puff_material := StandardMaterial3D.new()
+		puff_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		puff_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		puff_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		puff_material.vertex_color_use_as_albedo = true
+		puff_material.albedo_texture = _radial_sprite_texture()
+		puff.material = puff_material
+		body.draw_pass_1 = puff
+		flame.add_child(body)
+		body.owner = root
+		parts.append("flame particles")
+	else:
+		# The visible flame: three crossed quads, one shared material.
+		var shader := Shader.new()
+		shader.code = FLIPBOOK_FLAME_SHADER if style == "flipbook" else FLAME_SHADER
+		var flame_material := ShaderMaterial.new()
+		flame_material.shader = shader
+		if style != "flipbook":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 2001 + int(pos.x * 10.0) + int(pos.z * 100.0)
+			flame_material.set_shader_parameter("seed", rng.randf())
+		for i in 3:
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.95 * scale_factor, 1.35 * scale_factor)
+			var mi := MeshInstance3D.new()
+			mi.name = "FlameQuad%d" % i
+			mi.mesh = quad
+			mi.material_override = flame_material
+			mi.position = Vector3(0.0, 0.62 * scale_factor, 0.0)
+			mi.rotation.y = float(i) * PI / 3.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			flame.add_child(mi)
+			mi.owner = root
+		parts.append("flame quads x3")
 	# Sparks: the existing C++ embers, tightly boxed.
 	var embers: GPUParticles3D = UZULook.create_particles(UZULook.PARTICLES_EMBERS, Vector3(0.3, 0.7, 0.3) * scale_factor)
 	embers.name = "Embers"
@@ -932,6 +1003,10 @@ func _build_flame(root: Node, pos: Vector3, scale_factor: float, node_name: Stri
 	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smoke_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	smoke_material.vertex_color_use_as_albedo = true
+	# Without a soft texture the draw pass is a hard square
+	# (found on the B-2104 oblique shot); the radial sprite
+	# makes it a puff. The ramp still supplies colour/alpha.
+	smoke_material.albedo_texture = _radial_sprite_texture()
 	smoke_quad.material = smoke_material
 	smoke.draw_pass_1 = smoke_quad
 	flame.add_child(smoke)
