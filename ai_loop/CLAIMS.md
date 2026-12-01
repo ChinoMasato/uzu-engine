@@ -223,3 +223,4 @@
 | B-731 ガラス標準マテリアル | リード | agent/b-731-glass | ai_loop/look_presets.py（glass 宣言）, ai_loop/look_tool.gd（glass コマンド）, ai_loop/mcp_server.py（look_glass）, ai_loop/samples/glass_demo/（新規） | 反映済み | 2026-12-01 |
 | B-1212 ピクセルアート描画プリセット | リード | agent/b-1212-pixelpreset | ai_loop/look_tool.gd（pixel-preset コマンド）, ai_loop/pixel_check.py（新規）, ai_loop/uzu.py（pixel-check）, ai_loop/mcp_server.py（look_pixel_preset／pixel_check）, ai_loop/samples/pixel_demo/（新規） | 反映済み | 2026-12-01 |
 | B-1407 コード共有（サーバーレス符号化） | リード | agent/b-1407-sharecode | ai_loop/share_code.py（新規）, ai_loop/uzu.py（share-encode／share-decode）, ai_loop/mcp_server.py（share_encode／share_decode） | 反映済み | 2026-12-01 |
+| B-2001 炎キット | リード | agent/b-2001-flame | ai_loop/look_tool.gd（flame コマンド＋FLAME_SHADER）, ai_loop/flame_driver.gd（新規）, ai_loop/mcp_server.py（look_flame）, ai_loop/samples/flame_demo/（新規） | 反映済み | 2026-12-02 |
