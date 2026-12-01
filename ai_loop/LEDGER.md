@@ -373,3 +373,5 @@
 - 2026-11-30 B-1904 桑原フィルター試作を統合（項目は未完了のまま）: Forward+ CompositorEffect の4象限 Kuwahara を2パスコンピュートで実装し、実フレームで平坦化（固有色 615→415、輪郭保持）を確認。残る判定は RTX 4050 の 1080p 実測（目安2ms）のみで、ゲート通過まで MCP／look コマンドには載せない。詳細: iterations/2026-11-30-B-1904-kuwahara.md
 
 - 2026-11-30 B-1905 anime-check を統合し Phase 19 を締めた（残るは B-1904 の RTX 4050 実測ゲートのみ）: uzu-anime-check/1 が既存スクショ＋状態ダンプから陰影の量子化／セルの影／ステップモーション／ペイント固定／wobble を項目別に判定し、game_diagnose にも載る。崩し見本4種＋wobble 違反を単体テストで検出、実フレームの正常見本で pass。カタログ 319・MCP 102。詳細: iterations/2026-11-30-B-1905-animecheck.md
+
+- 2026-12-01 B-731 ガラスの標準マテリアルを統合: look_presets の glass 宣言＋ `look glass`／MCP look_glass の1コール適用（透明度＋フレネル縁光＋反射、屈折は Forward+/Mobile、Compatibility は半透明＋縁光＋反射で代替）。見本（窓＋瓶、赤壁）で両レンダラーとも透けと瓶の縁光を実フレーム測定。カタログ 321・MCP 103。詳細: iterations/2026-12-01-B-731-glass.md
