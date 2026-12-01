@@ -244,7 +244,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
@@ -255,6 +255,27 @@ func _run(args: PackedStringArray) -> Dictionary:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out.get_base_dir()))
 		var err := ResourceSaver.save(material, out)
 		return {"ok": err == OK, "command": command, "saved": out, "error": error_string(err) if err != OK else ""}
+
+	if command == "pixel-preset":
+		# B-1212: the project-level pixel-art discipline from
+		# AGENTS.md, in one call. No scene is involved; the
+		# settings are the project file itself.
+		var base := _option(args, "base", "160x90").split("x")
+		if base.size() != 2:
+			return _error("pixel-preset needs --base WxH (e.g. 160x90)")
+		ProjectSettings.set_setting("display/window/size/viewport_width", base[0].to_int())
+		ProjectSettings.set_setting("display/window/size/viewport_height", base[1].to_int())
+		ProjectSettings.set_setting("display/window/stretch/mode", "viewport")
+		ProjectSettings.set_setting("display/window/stretch/scale_mode", "integer")
+		ProjectSettings.set_setting("display/window/stretch/aspect", "keep")
+		ProjectSettings.set_setting("rendering/textures/canvas_textures/default_texture_filter", 0)
+		ProjectSettings.set_setting("rendering/2d/snap/snap_2d_transforms_to_pixel", true)
+		ProjectSettings.set_setting("rendering/2d/snap/snap_2d_vertices_to_pixel", true)
+		ProjectSettings.set_setting("gui/theme/default_font_antialiasing", 0)
+		var perr := ProjectSettings.save()
+		if perr != OK:
+			return _error("pixel-preset could not save project settings: %s" % error_string(perr))
+		return {"ok": true, "command": command, "base": [base[0].to_int(), base[1].to_int()], "settings": {"display/window/stretch/mode": "viewport", "display/window/stretch/scale_mode": "integer", "rendering/textures/canvas_textures/default_texture_filter": 0, "rendering/2d/snap/snap_2d_transforms_to_pixel": true, "rendering/2d/snap/snap_2d_vertices_to_pixel": true, "gui/theme/default_font_antialiasing": 0}, "notes": "Per-texture import stays the project's .import files; keep them Lossless (the Godot default for 2D textures) -- the preset governs filtering, scaling and snapping, and `uzu.py pixel-check` verifies the rendered result."}
 
 	var scene_path := _option(args, "scene")
 	var root := _load_scene(scene_path)
