@@ -228,3 +228,4 @@
 | B-729 水面の平面反射 | リード | agent/b-729-reflection | ai_loop/planar_reflection.gd（新規）, ai_loop/look_tool.gd（water --reflect）, ai_loop/mcp_server.py（look_water reflect）, ai_loop/samples/reflection_demo/（新規） | 反映済み | 2026-12-02 |
 | B-2003 統合ステージ（湖畔の焚き火） | リード | agent/b-2003-combined | ai_loop/samples/reflection_demo/verify_combined.py（新規） | 反映済み | 2026-12-02 |
 | B-2101 環境反射の水 | リード | agent/b-2101-envrefl | ai_loop/env_reflection.gd（新規）, ai_loop/look_tool.gd（water --reflect env）, ai_loop/mcp_server.py（look_water reflect）, ai_loop/samples/reflection_demo/verify_env_reflection.py（新規） | 反映済み | 2026-12-02 |
+| B-2102 セル水 | リード | agent/b-2102-celwater | ai_loop/cel_water.gd（新規）, ai_loop/look_tool.gd（water --style cel）, ai_loop/mcp_server.py（look_water style）, ai_loop/samples/reflection_demo/verify_cel_water.py（新規） | 作業中 | 2026-12-02 |

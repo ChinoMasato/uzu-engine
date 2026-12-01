@@ -6,9 +6,9 @@
   "command": 78,
   "mcp": 109,
   "preset": 7,
-  "script": 77,
+  "script": 78,
   "class": 16,
-  "total": 339
+  "total": 340
  },
  "entries": [
   {
@@ -4097,6 +4097,18 @@
     "script"
    ],
    "source": "ai_loop/catalog.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "cel_water",
+   "kind": "script",
+   "description": "Cel water (B-2102): the flat, anime-look alternative to the B-727 shader water. Two hard colour tones whose boundary drifts with a slow noise, plus foam stripes that scroll in from the edges. No reflection, no screen-space anything -- unsha",
+   "tags": [
+    "gdscript",
+    "script"
+   ],
+   "source": "ai_loop/cel_water.gd",
    "required_capabilities": [],
    "fallback": null
   },
