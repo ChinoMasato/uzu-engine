@@ -1672,6 +1672,63 @@ def anime_check_cmd(project, args):
         raise ToolError(str(e), command="anime-check")
 
 
+def share_encode_cmd(project, args):
+    """Share-code encode (B-1407, see ai_loop/share_code.py):
+    a JSON file (positional / --source) -> a short code.
+    Pure Python: no engine run."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import share_code
+    import pathutil
+
+    source_arg = opt(args, "source") or project
+    if not source_arg:
+        raise ToolError("share-encode needs a JSON file",
+                        command="share-encode")
+    try:
+        source = source_arg
+        if not os.path.exists(source):
+            source = pathutil.resolve_input_path(".", source_arg)["path"]
+        with open(source, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return share_code.encode_data(data)
+    except (OSError, ValueError, KeyError,
+            share_code.ShareCodeError) as e:
+        raise ToolError(str(e), command="share-encode")
+
+
+def share_decode_cmd(project, args):
+    """Share-code decode (B-1407): --code 'XXXX-...' -> the
+    original JSON (written to --out when given). Pure Python."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import share_code
+
+    code = opt(args, "code")
+    if not code:
+        code = project or ""
+        if os.path.basename(code).startswith("--") and args:
+            # `share-decode --code XXX`: the flag itself landed
+            # in the project slot and the code is the next token.
+            code = args[0]
+        else:
+            # The CLI front turns the positional slot into an
+            # absolute path; a share code never contains a path
+            # separator, so the basename is the code.
+            code = os.path.basename(code)
+    if not code:
+        raise ToolError("share-decode needs --code", command="share-decode")
+    try:
+        result = share_code.decode_code(code)
+        out_path = opt(args, "out")
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as f:
+                json.dump(result["data"], f, ensure_ascii=False, indent=1)
+        return result
+    except (OSError, ValueError, share_code.ShareCodeError) as e:
+        raise ToolError(str(e), command="share-decode")
+
+
 def pixel_check_cmd(project, args):
     """Pixel-art uniformity check (B-1212, see
     ai_loop/pixel_check.py). The spec JSON comes from the
@@ -3508,15 +3565,15 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode") or not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
-    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check") and not os.path.exists(os.path.join(project, "project.godot")):
+    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd, "share-encode": share_encode_cmd, "share-decode": share_decode_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))
