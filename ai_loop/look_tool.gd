@@ -302,7 +302,18 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		return {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "explosion", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		var info := {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "explosion", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		# B-2107: the effect-method table (which method for
+		# water / flame / explosion, and what each is for) is
+		# declared once in effect_methods.json next to this
+		# script and pinned by test_effect_methods.py.
+		var methods_path: String = (get_script() as Resource).resource_path.get_base_dir() + "/effect_methods.json"
+		var methods_text := FileAccess.get_file_as_string(methods_path)
+		if not methods_text.is_empty():
+			var parsed = JSON.parse_string(methods_text)
+			if parsed is Dictionary:
+				info["effect_methods"] = parsed
+		return info
 	var command := args[0]
 
 	if command == "material" and _option(args, "scene").is_empty():
