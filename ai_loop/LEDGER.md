@@ -401,3 +401,5 @@
 - 2026-12-02 B-2106 フリップブック爆発を統合: `look explosion --style flipbook` で12フレームのアトラスを配置時に描いてプロジェクトへ残し、ビルボードでステップ再生。frame_index の保持とジャンプ、バースト色の減衰、状態契約を実測 pass。カタログ 343・MCP 109。詳細: iterations/2026-12-02-B-2106-flipexpl.md
 
 - 2026-12-02 B-2107 使い分けの統合確認を統合し Phase 21（エフェクト表現のバリエーション）を完了: 方式一覧 effect_methods.json（水4・炎3・爆発3）を look info が返すようになり単体テストで固定。湖畔ステージの2構成（代替方式の組み合わせ）とも全員の実フレーム確認 pass。カタログ 343・MCP 109・全テスト 389 件。詳細: iterations/2026-12-02-B-2107-methods.md
+
+- 2026-12-02 B-501 品質改善 第1弾を統合（リード）: ティルトシフトの鮮明帯 21.9%→41.1%（サンプル側でプロファイル上書き、両レンダラ経路一致）と、キャラクターの歩行フレーム（距離位相同期）＋待機呼吸ドリフトを ai-native へ fast-forward 統合。統合ツリーで verify_playthrough JP 全pass・決定的を確認し、WebEN／WindowsEN を再書き出しして shards-release の zip を差し替え。詳細: iterations/2026-12-02-B-501-quality1-muse.md §2.5
