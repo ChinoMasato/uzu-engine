@@ -24,6 +24,7 @@
 | B-902 追補 ぼかしの縮小を区画の平均に | Muse (lead) | agent/b-902-blurfix-muse | scene/resources/uzu_pbr_from_image.{h,cpp}, tests/scene/test_uzu_pbr_from_image.cpp | 完了（Actions green、ai-native 統合済み） | 2026-11-18 |
 | B-1101 UZUJuice 基盤＋ヒットストップ／スローモーション | Muse (lead) | agent/b-1101-muse | scene/3d/uzu_juice.{h,cpp}, scene/register_scene_types.cpp, doc/classes/UZUJuice.xml, tests/scene/test_uzu_juice.cpp, ai_loop/iterations/ | 完了（2026-11-19 ai-native 統合済み、CI 1528 pass） | 2026-11-19 |
 | B-501 追補 Web書き出し灰色画面の修正（Webテンプレート再ビルド） | Muse (VM subagent) | agent/b-501-webfix-muse | ai_loop/iterations/, ai_loop/CLAIMS.md（エンジン本体コード変更なし） | マージ済み（2026-11-30 リード統合。Webテンプレート再ビルド＋再書き出し＋ブラウザ実走確認済み） | 2026-11-29 |
+| B-501 品質改善 第1弾 ティルトシフトのボケ範囲縮小＋キャラクターアニメーション（オーナー目視判定 2026-12-02） | Muse (sub) | agent/hikari-quality1-muse | ai_loop/samples/hikari/main.gd, ai_loop/samples/hikari/art/（歩行フレーム追加）, ai_loop/iterations/ | 確認待ち（サンプル側で完了: ティルト鮮明行 21.9%→41.1%・平均ボケ半径 −42%、両レンダラ経路で実走確認。歩行は距離位相同期の脚フレーム [stand/A/stand/B]＋offset の跳ね・揺れ、待機は全キャラ呼吸ドリフト。verify_playthrough JP 全pass・SCRIPT ERROR 0。統合と実GPU確認はリード／ローカル。記録: iterations/2026-12-02-B-501-quality1-muse.md） | 2026-12-02 |
 | B-004 | Muse (VM) | ai-native（基盤整備のため例外的に直接） | CLAUDE.md, ai_loop/ | マージ済 | 2026-11-17 |
 | B-001 | Claude Code (cloud) | claude/uzu-engine-briefing-rrno7b | ai_loop/LEDGER.md, ai_loop/iterations/ | 確認待ち | 2026-11-17 |
 | B-002 | Claude Code (cloud) | claude/uzu-engine-briefing-rrno7b | ai_loop/measure.sh（新規）, ai_loop/iterations/ | 確認待ち | 2026-11-17 |

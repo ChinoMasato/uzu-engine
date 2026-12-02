@@ -74,6 +74,21 @@ static func city_spec() -> Dictionary:
 	}
 
 var player: Sprite3D
+## Character animation (owner playtest, 2026-12-02: a single static
+## frame sliding across the ground read as cheap). The hero art is one
+## 16x24 front-facing frame; art/hero_walk_a.png / hero_walk_b.png are
+## the same frame with one leg raised 1 px inside the leg band (rows
+## 17..23, split at the centre gap), generated from hero.png. The cycle
+## is [stand, step A, stand, step B] and its phase advances with the
+## distance actually walked, so the feet cannot slide: one full cycle
+## per WALK_CYCLE_METERS, two steps per cycle.
+const WALK_CYCLE_METERS := 1.15
+var player_frames: Array[Texture2D] = []
+var _walk_distance := 0.0
+var _walk_frame := -1
+var _walking := false
+var _facing := 1 # Last horizontal heading (+1 right / -1 left): flip_h.
+var npc_sprites: Array = [] # {sprite: Sprite3D, phase: float} for idle sway.
 var camera: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -159,6 +174,7 @@ func _ready() -> void:
 	await _build_world_phased()
 	var report := UZULook.apply_hd2d(self, UZULook.ATMOSPHERE_GOLDEN_HOUR, false)
 	print("UZU_SAMPLE look report: ", JSON.stringify(report))
+	_tune_tilt_shift()
 	_find_sun_and_env()
 	_web_perf_tuning()
 	await get_tree().process_frame
@@ -215,6 +231,7 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_stage(delta)
 	_update_interactable()
+	_animate_characters()
 	if sound:
 		var moving := not dialogue_open and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.0
 		sound.set_walking(moving, player.global_position)
@@ -469,6 +486,12 @@ func _build_hand_placed() -> void:
 	player.name = "Player"
 	UZULook.configure_lit_sprite(player, flat_normal, 1.5)
 	UZULook.add_blob_shadow(player, 0.5)
+	player_frames = [
+		load("res://art/hero.png"),
+		load("res://art/hero_walk_a.png"),
+		load("res://art/hero.png"),
+		load("res://art/hero_walk_b.png"),
+	]
 
 	# NPCs.
 	_npc("npc_red", Vector3(2.2, _ground_height(2.2, -7.6) + 0.72, -7.6), HikariLang.t("elder_name"), [
@@ -786,6 +809,7 @@ static func _trim_terrain(holder: Node3D, keep_game_x: float) -> void:
 func _npc(texture_name: String, pos: Vector3, npc_name: String, lines: Array) -> void:
 	var s := _sprite("res://art/" + texture_name + ".png", pos)
 	s.name = "NPC_" + npc_name
+	npc_sprites.append({"sprite": s, "phase": float(npc_sprites.size()) * 2.1})
 	obstacles.append({"pos": Vector2(pos.x, pos.z), "r": 0.5})
 	interactables.append({"pos": pos, "kind": "npc", "id": npc_name, "label": HikariLang.t("prompt_talk"), "node": s, "lines": lines, "npc_name": npc_name})
 
@@ -824,6 +848,34 @@ func _web_perf_tuning() -> void:
 
 # ---------------------------------------------------------------- runtime
 
+## The tilt-shift band profile. apply_hd2d sets the HD-2D preset's values
+## on the real effect (centre 0.55 / half-width 0.10 / transition 0.22 /
+## 10 px at 1080 lines): the sharp band is then only 20% of the screen
+## height and 80% of the rows carry some blur, which in play reads as
+## "most of the background is out of focus" (owner playtest, 2026-12-02).
+## The sample therefore narrows the effect on both render paths: sharp
+## band 35%..75% of the height (40%), a steeper falloff, and a smaller
+## radius. _tune_tilt_shift() writes these numbers onto the Forward+
+## compositor effect; the Compatibility fallback shader below takes the
+## same numbers, so the two paths agree.
+const TILT_CENTER := 0.55
+const TILT_WIDTH := 0.20
+const TILT_TRANSITION := 0.12
+const TILT_MAX_BLUR := 7.0
+
+func _tune_tilt_shift() -> void:
+	for n in find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we == null or we.compositor == null:
+			continue
+		for fx in we.compositor.compositor_effects:
+			var ts := fx as UZUTiltShift
+			if ts:
+				ts.focus_center = TILT_CENTER
+				ts.focus_width = TILT_WIDTH
+				ts.transition = TILT_TRANSITION
+				ts.max_blur = TILT_MAX_BLUR
+
 ## The tilt-shift band blur that gives the village its diorama read is a
 ## CompositorEffect (UZUTiltShift), which needs a RenderingDevice — so in
 ## the Compatibility renderer (the Web build, the mobile setting) it does
@@ -831,16 +883,15 @@ func _web_perf_tuning() -> void:
 ## expression experiments (owner report, 2026-11-29). On Compatibility
 ## only, this fallback draws the same band formula as a screen-texture
 ## canvas shader under the UI: same centre, width, transition and radius
-## as apply_hd2d sets on the real effect (0.55 / 0.10 / 0.22 / 10 px at
-## 1080 lines). On Forward+ / Mobile the compositor effect runs and this
-## stays out of the way.
+## as the TILT_* constants above. On Forward+ / Mobile the compositor
+## effect runs and this stays out of the way.
 const TILT_FALLBACK_SHADER := """
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
 uniform float focus_center = 0.55;
-uniform float focus_width = 0.10;
-uniform float transition = 0.22;
-uniform float max_blur = 10.0;
+uniform float focus_width = 0.20;
+uniform float transition = 0.12;
+uniform float max_blur = 7.0;
 void fragment() {
 	float screen_h = 1.0 / SCREEN_PIXEL_SIZE.y;
 	float d = clamp((abs(UV.y - focus_center) - focus_width) / transition, 0.0, 1.0);
@@ -881,6 +932,10 @@ func _setup_tilt_shift_fallback() -> void:
 	shader.code = TILT_FALLBACK_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
+	mat.set_shader_parameter("focus_center", TILT_CENTER)
+	mat.set_shader_parameter("focus_width", TILT_WIDTH)
+	mat.set_shader_parameter("transition", TILT_TRANSITION)
+	mat.set_shader_parameter("max_blur", TILT_MAX_BLUR)
 	rect.material = mat
 	layer.add_child(rect)
 
@@ -898,16 +953,43 @@ func _find_sun_and_env() -> void:
 		if we:
 			env = we.environment
 
+## Swaps the hero's visible frame. The lit-sprite material holds its own
+## copy of the texture (the sprite_texture shader parameter), so both
+## the sprite and the material must move together.
+func _set_walk_frame(idx: int) -> void:
+	if idx == _walk_frame or player_frames.is_empty():
+		return
+	_walk_frame = idx
+	var tex: Texture2D = player_frames[idx]
+	player.texture = tex
+	var mat := player.material_override as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter("sprite_texture", tex)
+
 func _update_player(delta: float) -> void:
 	if dialogue_open:
+		_walking = false
+		_set_walk_frame(0)
 		return
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if input_vec.length() > 0.0:
+	_walking = input_vec.length() > 0.0
+	if _walking:
 		var dir := Vector3(input_vec.x, 0, input_vec.y)
 		player.global_position += dir * PLAYER_SPEED * delta
-		player.global_position.y = _ground_height(player.global_position.x, player.global_position.z) + 0.72 + abs(sin(Time.get_ticks_msec() / 90.0)) * 0.05
-	else:
-		player.global_position.y = _ground_height(player.global_position.x, player.global_position.z) + 0.72
+		# The phase follows the distance walked, not the clock: the old
+		# time-based hop (abs(sin(t/90 ms)) * 0.05 on the node) ran at its
+		# own rate whatever the speed, and lifted the blob shadow with
+		# the body. The bounce now lives in the sprite offset (see
+		# _animate_characters), so the shadow stays planted.
+		_walk_distance += PLAYER_SPEED * delta * input_vec.length()
+		var beat := int(_walk_distance / WALK_CYCLE_METERS * 4.0) % 4
+		_set_walk_frame(beat)
+		if input_vec.x > 0.1:
+			_facing = 1
+		elif input_vec.x < -0.1:
+			_facing = -1
+		player.flip_h = _facing < 0
+	player.global_position.y = _ground_height(player.global_position.x, player.global_position.z) + 0.72
 	var p := player.global_position
 	p.x = clampf(p.x, -WORLD_X, WORLD_X)
 	p.z = clampf(p.z, -WORLD_Z, WORLD_Z)
@@ -920,6 +1002,24 @@ func _update_player(delta: float) -> void:
 			p.x = op.x + d.x
 			p.z = op.y + d.y
 	player.global_position = p
+
+## Render-frame character life. While walking: a two-beat bounce and a
+## slight rock, both locked to the same distance phase as the leg
+## frames. While standing: a slow breathing drift. Only the sprites'
+## pixel offsets move — node positions (and with them the state hash,
+## the camera target and the blob shadows) stay where gameplay put
+## them. NPCs only breathe, each on its own phase.
+func _animate_characters() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if _walking:
+		var cyc := TAU * _walk_distance / WALK_CYCLE_METERS
+		player.offset = Vector2(sin(cyc) * 0.6, -absf(sin(cyc)) * 1.1)
+	else:
+		player.offset = Vector2(0.0, sin(t * TAU / 3.0) * 0.6)
+	for e in npc_sprites:
+		var s := e["sprite"] as Sprite3D
+		if s:
+			s.offset = Vector2(0.0, sin(t * TAU / 3.4 + float(e["phase"])) * 0.6)
 
 func _update_camera(delta: float) -> void:
 	var target := player.global_position + Vector3(0, 7.2, 9.2)
