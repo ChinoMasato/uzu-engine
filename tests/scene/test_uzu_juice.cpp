@@ -147,6 +147,29 @@ TEST_CASE("[Scene][UZUJuice] Spring state: displaced spring overshoots and settl
 	CHECK(spring.settled());
 }
 
+TEST_CASE("[Scene][UZUJuice] Spring state: a huge frame step cannot explode it") {
+	// Regression (2026-12-02): the runtime integrates with wall-clock
+	// time, so a seconds-long frame (software rendering, a hitch) fed
+	// the spring a dt far past its stability limit; it blew up to NaN
+	// and the camera kick wrote a NaN fov every frame from then on.
+	UZUJuiceSpringState spring;
+	spring.displace(0.5);
+	for (int i = 0; i < 120; i++) {
+		spring.update(2.0); // Two seconds per step: the poisoned input.
+		CHECK(Math::is_finite(spring.x));
+		CHECK(Math::is_finite(spring.v));
+		CHECK(Math::abs(spring.x) <= 0.51);
+	}
+	CHECK(spring.settled());
+	// A state that is already non-finite resets instead of sticking.
+	spring.x = Math::NaN;
+	spring.v = Math::INF;
+	spring.update(1.0 / 60.0);
+	CHECK(spring.x == doctest::Approx(0.0));
+	CHECK(spring.v == doctest::Approx(0.0));
+	CHECK(spring.settled());
+}
+
 TEST_CASE("[Scene][UZUJuice] Flash tints a sprite and restores it exactly") {
 	Sprite2D *sprite = memnew(Sprite2D);
 	sprite->set_modulate(Color(0.5, 0.5, 0.5, 1.0));
