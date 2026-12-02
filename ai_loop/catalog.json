@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 52,
+  "cli": 53,
   "command": 78,
-  "mcp": 109,
+  "mcp": 110,
   "preset": 7,
-  "script": 81,
+  "script": 82,
   "class": 16,
-  "total": 343
+  "total": 346
  },
  "entries": [
   {
@@ -324,6 +324,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py game-diagnose <project> [--seed N] [--skip-live] [--out <dir>]"
+  },
+  {
+   "name": "idea",
+   "kind": "cli",
+   "description": "",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py idea"
   },
   {
    "name": "image-scene",
@@ -2331,6 +2344,23 @@
    }
   },
   {
+   "name": "idea_generate",
+   "kind": "mcp",
+   "description": "Generate a game idea with the alphaPop conversion (uzu-game-idea/1, B-2201): draw a base x theme x twist combination (deterministic for a seed; any slot may be fixed instead) and convert it through the A/B questions (theme-first: what play is only possible because of this theme? system-first: what theme makes this play shine?), an irreplaceable-point statement, the 5-layer fun check and the forced-weirdness / substitutability checks. Returns the structured conversion as JSON (default), a build brief (format=brief) that can be handed to a builder verbatim, or a planning worksheet (format=worksheet). With issue=true the brief is also filed as a fixed-mode prompt request (uzu-prompt-request/1, B-1327) in the project. All 60 themes and 40 twists carry hand-written conversion hints; unknown free inputs fall back to fill-in guidance.",
+   "tags": [
+    "generate",
+    "idea",
+    "mcp"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "idea",
+    "command": ""
+   }
+  },
+  {
    "name": "image_check",
    "kind": "mcp",
    "description": "Check a screenshot: color balance, muddiness, detail by height and composition.",
@@ -4325,6 +4355,18 @@
     "script"
    ],
    "source": "ai_loop/game_diagnose.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "game_idea",
+   "kind": "script",
+   "description": "Game idea generator with the alphaPop conversion (B-2201).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/game_idea.py",
    "required_capabilities": [],
    "fallback": null
   },
