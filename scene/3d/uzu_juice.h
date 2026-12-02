@@ -119,9 +119,27 @@ struct UZUJuiceSpringState {
 	void displace(double p_amount) { x = p_amount; }
 	void update(double p_dt) {
 		// Semi-implicit Euler; stiffness 180, damping 14 (underdamped).
+		// The runtime feeds this wall-clock time, so one long frame (a
+		// loading hitch, software rendering, a breakpoint) arrives as a
+		// huge dt — and past ~0.15 s this integrator is unstable: the
+		// spring explodes to inf, then NaN, and a NaN displacement never
+		// settles, so the applier keeps writing the poisoned value every
+		// frame (the camera kick's NaN fov blacked out the showcase's
+		// full-flow capture, 2026-12-02). Clamp the step to a stable
+		// size; frames at 20 fps and above integrate exactly as before,
+		// and a state that somehow went non-finite resets instead of
+		// poisoning its target forever.
+		if (!Math::is_finite(x) || !Math::is_finite(v)) {
+			x = 0.0;
+			v = 0.0;
+		}
+		double dt = CLAMP(p_dt, 0.0, 0.05);
+		if (dt <= 0.0) {
+			return;
+		}
 		double a = -180.0 * x - 14.0 * v;
-		v += a * p_dt;
-		x += v * p_dt;
+		v += a * dt;
+		x += v * dt;
 	}
 	bool settled() const { return Math::abs(x) < 0.001 && Math::abs(v) < 0.01; }
 };
