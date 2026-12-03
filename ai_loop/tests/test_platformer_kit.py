@@ -35,7 +35,7 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(report["verdict"], "pass")
         for rel in ["project.godot", "main.tscn", "platformer_level.json",
                     "platformer_kit/player.gd", "platformer_kit/collectible.gd",
-                    "platformer_kit/platformer_game.gd"]:
+                    "platformer_kit/platformer_game.gd", "platformer_kit/playtest.gd"]:
             self.assertTrue((self.project / rel).is_file(), rel)
         # The gate ran as part of scaffold, not as a separate favour.
         self.assertEqual(report["reach_check"]["verdict"], "pass")
@@ -63,6 +63,13 @@ class ScaffoldTest(unittest.TestCase):
         report = platformer_kit.selftest()
         self.assertTrue(report["ok"], report)
         self.assertTrue(report["broken_level_detected"])
+        # B-2404: the selftest also proves the real-play check passes
+        # the shipped level and fails the evaluation fixture.
+        self.assertIn(report["playtest_status"], ("pass", "skipped"))
+        self.assertTrue(report["eval_fixture_detected"])
+        if platformer_kit.find_engine_binary():
+            self.assertEqual(report["playtest_status"], "pass")
+            self.assertEqual(report["eval_playtest_status"], "fail")
 
 
 class KitSourceGuardTest(unittest.TestCase):
@@ -136,6 +143,108 @@ class EngineRunTest(unittest.TestCase):
         report = platformer_kit.selftest()
         self.assertTrue(report["ok"], report)
         self.assertIn(report["engine_run_status"], ("pass", "skipped"))
+
+
+class PlaytestVisualTest(unittest.TestCase):
+    """B-2404: verify gains a real-play step, and the kit ships
+    presentation defaults. The quality evaluation
+    (exp-uzu-vs-godot-20261203/quality/EVALUATION.md) found the
+    hand-written experiment game physically impossible to finish
+    (jump -520, ~113px, against a 130px step) while its teleport-collect
+    verify passed, and the kit game weakest on looks (default grey
+    background, small HUD label, clear text over a platform)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name) / "proj"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_verify_reports_playtest_pass_on_the_shipped_level(self):
+        report = platformer_kit.scaffold(str(self.project))
+        playtest = report["playtest"]
+        if platformer_kit.find_engine_binary():
+            self.assertEqual(playtest["status"], "pass", playtest)
+            self.assertTrue(playtest["ran"])
+        else:
+            self.assertEqual(playtest["status"], "skipped", playtest)
+        self.assertTrue(report["ok"], report)
+
+    def test_playtest_fails_the_evaluation_fixture(self):
+        if not platformer_kit.find_engine_binary():
+            self.skipTest("no engine binary in this environment")
+        platformer_kit.scaffold(str(self.project))
+        player = self.project / "platformer_kit" / "player.gd"
+        source = player.read_text(encoding="utf-8")
+        self.assertIn("const JUMP_VELOCITY := -620.0", source)
+        player.write_text(source.replace("const JUMP_VELOCITY := -620.0",
+                                         "const JUMP_VELOCITY := -520.0"), encoding="utf-8")
+        fixture = {
+            "format": "uzu-platformer-level/1",
+            "physics": {"move_speed": 240.0, "jump_velocity": -520.0, "gravity": 1200.0},
+            "platforms": [{"x": 40, "y": 600, "w": 500}, {"x": 300, "y": 470, "w": 220}],
+            "collectibles": [{"x": 400, "y": 410}],
+            "start_platform": 0,
+        }
+        (self.project / "platformer_level.json").write_text(json.dumps(fixture), encoding="utf-8")
+        report = platformer_kit.verify(str(self.project))
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["reach_check"]["verdict"], "fail")
+        self.assertEqual(report["playtest"]["status"], "fail", report["playtest"])
+        self.assertTrue(any("PLAYTEST FAIL" in f for f in report["playtest"]["failures"]))
+
+    def test_missing_binary_playtest_skips_without_failing(self):
+        platformer_kit.scaffold(str(self.project))
+        original = platformer_kit.find_engine_binary
+        platformer_kit.find_engine_binary = lambda: None
+        try:
+            report = platformer_kit.verify(str(self.project))
+        finally:
+            platformer_kit.find_engine_binary = original
+        self.assertEqual(report["playtest"]["status"], "skipped")
+        self.assertFalse(report["playtest"]["ran"])
+        self.assertIn("not found", report["playtest"]["reason"])
+        self.assertTrue(report["ok"], report)
+
+    def test_playtest_driver_never_writes_the_player_position(self):
+        import re
+        source = (LOOP / "kits" / "platformer2d" / "playtest.gd").read_text(encoding="utf-8")
+        # Collection must be by body contact under simulated input:
+        # no position writes anywhere in the driver (the teleport
+        # verify is exactly what B-2404 removes).
+        self.assertIsNone(re.search(r"\.global_position\s*=[^=]", source))
+        self.assertIsNone(re.search(r"\.position\s*=[^=]", source))
+        self.assertIn("PLAYTEST PASS", source)
+        self.assertIn("Input.parse_input_event", source)
+
+    def test_visual_defaults_in_spec_preset_and_game_source(self):
+        spec = platformer_kit.default_level_spec()
+        self.assertEqual(spec["background"], platformer_kit.BACKGROUND)
+        preset = json.loads((LOOP / "presets" / "game" / "platformer2d.json").read_text(encoding="utf-8"))
+        self.assertEqual(preset["background_top"], platformer_kit.BACKGROUND["top"])
+        self.assertEqual(preset["background_bottom"], platformer_kit.BACKGROUND["bottom"])
+        game = (LOOP / "kits" / "platformer2d" / "platformer_game.gd").read_text(encoding="utf-8")
+        self.assertIn("GradientTexture2D", game)  # background, not the default grey
+        self.assertIn('"font_size", 28', game)  # HUD counter size
+        self.assertIn('"font_size", 44', game)  # clear overlay size
+        self.assertIn("clear_panel", game)  # dim overlay behind the clear text
+        self.assertIn("_pick_start", game)  # headroom-aware start position
+
+    def test_default_level_start_spot_has_clear_headroom(self):
+        # Mirror of platformer_game._pick_start's rule on the shipped
+        # spec data: at the start platform's centre, no other platform
+        # may hang within the 200px band overhead.
+        spec = platformer_kit.default_level_spec()
+        platforms = spec["platforms"]
+        start = platforms[spec["start_platform"]]
+        cx = start["x"] + start["w"] / 2.0
+        for j, p in enumerate(platforms):
+            if j == spec["start_platform"]:
+                continue
+            if p["y"] < start["y"] and p["y"] > start["y"] - 200.0:
+                self.assertFalse(cx + 14.0 > p["x"] and cx - 14.0 < p["x"] + p["w"],
+                                 f"platform {j} hangs over the start spot")
 
 
 class CatalogDiscoveryTest(unittest.TestCase):
