@@ -1,9 +1,10 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 21 legend
+Reviews a game plan or work through the viewpoints of 27 legend
 game creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
-Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell). Each viewpoint is an imitation framework distilled from
+Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell,
+Druckmann, Lake, Levine, Barone, McMillen, Pope). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -14,18 +15,18 @@ the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
 keyword hits, spread across the four axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 21 skills are never all read at once), and composes
+economy: the 27 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 21 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 27 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 21 names,
+sets must match; tests/test_legend_review.py pins the 27 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -136,6 +137,30 @@ PERSPECTIVES = [
      "watch": "面白さも市場も、思い込みでなくプレイヤーの実際の行動の観察で決めているか",
      "genres": [],
      "keywords": ["テストプレイ", "観察", "プラットフォーム", "ユーザー生成", "データ", "反応", "MOD"]},
+    {"id": "druckmann", "name": "ニール・ドラックマン", "axis": "story",
+     "watch": "物語・操作・音楽の全てを一つのコンセプトに戻し、「その人物にとって正直か」で捨てる判断ができているか",
+     "genres": ["アクション", "アドベンチャー", "RPG"],
+     "keywords": ["物語", "キャラクター", "コンセプト", "感情", "共感", "正直", "動機"]},
+    {"id": "lake", "name": "サム・レイク", "axis": "story",
+     "watch": "物語を映像でなく、別メディアの文法を移植した「操作する機構」として設計できているか。謎は残しても辻褄は合っているか",
+     "genres": ["アドベンチャー", "アクション", "ホラー"],
+     "keywords": ["謎", "ミステリー", "メディアミックス", "実写", "伏線", "作中作", "辻褄"]},
+    {"id": "levine", "name": "ケン・レヴィン", "axis": "story",
+     "watch": "物語が作者の線でなく、世界とシステムに置かれた部品からプレイヤーの行為で組み上がっているか",
+     "genres": ["FPS", "アクション", "RPG"],
+     "keywords": ["システム", "環境", "服従", "選択", "組み立て", "世界観", "部品"]},
+    {"id": "barone", "name": "エリック・バロン", "axis": "craft",
+     "watch": "自分が遊びたかった感覚を基準に、全工程を自分の手で作り直し続けられているか。量が面白さを損なう前に止められるか（快速档）",
+     "genres": ["シミュレーション", "育成", "生活"],
+     "keywords": ["一人", "個人制作", "農場", "生活", "育てる", "アップデート", "手作り"]},
+    {"id": "mcmillen", "name": "エドマンド・マクミレン", "axis": "design",
+     "watch": "難しさを罰の重さでなく学びの回転速度で作れているか。題材を自分の正直な私事から取れているか",
+     "genres": ["ローグライク", "アクション", "プラットフォーマー"],
+     "keywords": ["難易度", "リプレイ", "ランダム", "ローグライク", "学習", "実験", "死"]},
+    {"id": "pope", "name": "ルーカス・ポープ", "axis": "design",
+     "watch": "地味な作業の中の「照合と判定の核」を見つけ、核をぼやかすものを切れているか",
+     "genres": ["パズル", "アドベンチャー", "推理"],
+     "keywords": ["推理", "照合", "判定", "観察", "書類", "論理", "演繹", "核"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
