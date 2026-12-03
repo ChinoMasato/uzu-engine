@@ -2,7 +2,7 @@
 """2D platformer kit (BACKLOG B-2401): scaffold a 2D platformer skeleton into a project -- a player character body with left/right movement and jump, collectible items with a pickup event and counter, and a clear judge (collect every item -> clear state, clear time, retry) -- then verify it automatically, reachability gate included.
 
 The reusable parts live in ai_loop/kits/platformer2d/ (player.gd,
-collectible.gd, platformer_game.gd); their physics numbers are published
+collectible.gd, platformer_game.gd, playtest.gd); their physics numbers are published
 as data in ai_loop/presets/game/platformer2d.json and repeated in the
 level spec the scaffold writes (platformer_level.json, format
 uzu-platformer-level/1). Scaffold copies the parts into
@@ -15,6 +15,18 @@ on script parse / load errors (B-2403: a kit script shipped with a
 Variant type-inference parse error that only a real engine run could
 see). When no engine binary is available that step reports "skipped"
 with the reason and does not fail the gate.
+
+Verify's third step is the B-2404 real-play check: the kit's
+playtest.gd driver plays the scaffolded game with simulated key input
+through the real physics and must collect everything and clear. The
+2026-12-04 quality evaluation found an experiment game that was
+physically impossible to finish (130px step vs ~113px jump) passing a
+teleport-collect verify, so collection by position writes is banned
+here: the reachability gate judges the level on paper, the playtest
+proves it on the engine. The game script also ships presentation
+defaults (gradient background from the spec's "background" colours,
+a large outlined HUD counter, the clear message as a centred overlay)
+and picks a start spot with clear headroom.
 
 Usage: ai_loop/uzu.py platformer-kit <project> [scaffold|verify|selftest]
        [--out <report.json>]
@@ -38,9 +50,13 @@ import reach_check  # noqa: E402
 
 FORMAT = "uzu-platformer-kit/1"
 KIT_DIR = os.path.join(HERE, "kits", "platformer2d")
-COMPONENTS = ["player.gd", "collectible.gd", "platformer_game.gd"]
+COMPONENTS = ["player.gd", "collectible.gd", "platformer_game.gd", "playtest.gd"]
 
 PHYSICS = {"move_speed": 240.0, "jump_velocity": -620.0, "gravity": 1200.0}
+
+# Presentation default (B-2404): vertical-gradient background colours,
+# written into the level spec and mirrored in presets/game/platformer2d.json.
+BACKGROUND = {"top": "#1b2a4a", "bottom": "#3f6d9e"}
 
 PROJECT_GODOT = """; Engine configuration file.
 ; It's best edited using the editor UI and not directly.
@@ -74,6 +90,7 @@ def default_level_spec():
     return {
         "format": reach_check.SPEC_FORMAT,
         "physics": dict(PHYSICS),
+        "background": dict(BACKGROUND),
         "platforms": [
             {"x": 40, "y": 600, "w": 500},
             {"x": 420, "y": 480, "w": 220},
@@ -183,11 +200,55 @@ def engine_run_check(project):
     }
 
 
+def playtest_check(project):
+    """Real-play verification (B-2404): run the kit's playtest.gd driver
+    under the engine binary; it plays the game with simulated key input
+    through the real physics and must collect everything and clear.
+    PASS requires the driver's PLAYTEST PASS line and exit code 0. A
+    missing binary (or a missing driver, which verify's presence check
+    already fails on) is a skip with the reason, never a silent pass."""
+    driver = os.path.join(project, "platformer_kit", "playtest.gd")
+    if not os.path.isfile(driver):
+        return {"status": "skipped", "ran": False, "binary": None,
+                "reason": "playtest driver not found in the project "
+                          "(platformer_kit/playtest.gd); real-play check not performed",
+                "failures": []}
+    binary = find_engine_binary()
+    if not binary or not os.path.isfile(binary):
+        return {"status": "skipped", "ran": False, "binary": binary,
+                "reason": "engine binary not found (set $GODOT or build target=editor); "
+                          "real-play check not performed",
+                "failures": []}
+    cmd = [binary, "--headless", "--path", project, "-s", driver]
+    try:
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+        output = proc.stdout.decode("utf-8", errors="replace")
+        exit_code = proc.returncode
+    except subprocess.TimeoutExpired:
+        return {"status": "fail", "ran": True, "binary": binary,
+                "reason": "playtest timed out after 600s", "failures": ["timeout"]}
+    failures = [line.strip() for line in output.splitlines() if "PLAYTEST FAIL" in line][:5]
+    errors = [line.strip() for line in output.splitlines()
+              if any(marker in line for marker in ENGINE_ERROR_MARKERS)][:5]
+    passed = exit_code == 0 and "PLAYTEST PASS" in output and not failures and not errors
+    if not passed and not failures:
+        failures = errors or [f"playtest exited with code {exit_code} without a PLAYTEST PASS"]
+    return {
+        "status": "pass" if passed else "fail",
+        "ran": True,
+        "binary": binary,
+        "exit_code": exit_code,
+        "failures": [] if passed else failures,
+    }
+
+
 def verify(project):
     """The automatic gate for a kit project: parts present, level spec
-    present, the B-2402 reachability check passing over that spec, and
-    a headless engine run with no script parse / load errors (B-2403;
-    that step skips explicitly when no engine binary is available)."""
+    present, the B-2402 reachability check passing over that spec, a
+    headless engine run with no script parse / load errors (B-2403), and
+    the B-2404 real-play check clearing the level with simulated input
+    (the engine-dependent steps skip explicitly when no engine binary
+    is available)."""
     missing = []
     for rel in ["project.godot", "main.tscn"] + [f"platformer_kit/{n}" for n in COMPONENTS]:
         if not os.path.isfile(os.path.join(project, rel)):
@@ -204,8 +265,11 @@ def verify(project):
     engine = engine_run_check(project) if not missing else {
         "status": "skipped", "ran": False, "binary": None,
         "reason": "project files missing; headless run not performed", "errors": []}
+    playtest = playtest_check(project) if not missing else {
+        "status": "skipped", "ran": False, "binary": None,
+        "reason": "project files missing; real-play check not performed", "failures": []}
     ok = (not missing and reach is not None and reach.get("ok", False)
-          and engine["status"] != "fail")
+          and engine["status"] != "fail" and playtest["status"] != "fail")
     return {
         "ok": ok,
         "format": FORMAT,
@@ -214,15 +278,23 @@ def verify(project):
         "missing": missing,
         "reach_check": reach,
         "engine_run": engine,
+        "playtest": playtest,
         "verdict": "pass" if ok else "fail",
     }
 
 
 def selftest():
-    """Scaffold into a temp project (must pass), then break its level the
+    """Scaffold into a temp project (must pass, real-play included),
+    then break its level the
     way the vanilla-Godot side of the 2026-12-03 comparison experiment
     broke: jump -540 under gravity 1200 tops out at ~121px, under a 124px
-    step -- verify must now fail on the reachability gate."""
+    step -- verify must now fail on the reachability gate. A second
+    fixture replays the 2026-12-04 quality evaluation's finding (B-2404):
+    the hand-written experiment game shipped jump -520 against a 130px
+    step (jump height ~113px) and passed a teleport-collect verify; here
+    the scaffolded copy's player is retuned to -520 with a 130px step,
+    and verify must fail -- on the real-play check too, when an engine
+    binary is available."""
     tmp = tempfile.mkdtemp(prefix="uzu-platformer-kit-")
     try:
         project = os.path.join(tmp, "proj")
@@ -241,14 +313,44 @@ def selftest():
             json.dump(broken_spec, f, ensure_ascii=False, indent=2)
         bad = verify(project)
         detected = (not bad["ok"]) and bad["reach_check"] is not None and not bad["reach_check"]["ok"]
+
+        eval_project = os.path.join(tmp, "evalproj")
+        scaffold(eval_project)
+        player_path = os.path.join(eval_project, "platformer_kit", "player.gd")
+        with open(player_path, encoding="utf-8") as f:
+            player_src = f.read()
+        with open(player_path, "w", encoding="utf-8") as f:
+            f.write(player_src.replace("const JUMP_VELOCITY := -620.0",
+                                       "const JUMP_VELOCITY := -520.0"))
+        eval_spec = {
+            "format": reach_check.SPEC_FORMAT,
+            "physics": {"move_speed": 240.0, "jump_velocity": -520.0, "gravity": 1200.0},
+            "platforms": [
+                {"x": 40, "y": 600, "w": 500},
+                {"x": 300, "y": 470, "w": 220},
+            ],
+            "collectibles": [{"x": 400, "y": 410}],
+            "start_platform": 0,
+        }
+        with open(os.path.join(eval_project, "platformer_level.json"), "w", encoding="utf-8") as f:
+            json.dump(eval_spec, f, ensure_ascii=False, indent=2)
+        eval_bad = verify(eval_project)
+        eval_detected = (not eval_bad["ok"]) and eval_bad["reach_check"] is not None \
+            and not eval_bad["reach_check"]["ok"]
+        eval_playtest = eval_bad["playtest"]["status"]
+        if find_engine_binary():
+            eval_detected = eval_detected and eval_playtest == "fail"
         return {
-            "ok": bool(good["ok"]) and detected,
+            "ok": bool(good["ok"]) and detected and eval_detected,
             "format": FORMAT,
             "action": "selftest",
             "scaffold_verdict": good["verdict"],
             "engine_run_status": good["engine_run"]["status"],
+            "playtest_status": good["playtest"]["status"],
             "broken_level_detected": detected,
             "broken_reach_verdict": (bad["reach_check"] or {}).get("verdict"),
+            "eval_fixture_detected": eval_detected,
+            "eval_playtest_status": eval_playtest,
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -256,8 +358,8 @@ def selftest():
 
 USAGE = ("usage: platformer-kit <project> [scaffold|verify|selftest] [--out PATH]\n"
          "  scaffold copies the kit parts into the project and auto-runs verify\n"
-         "  (presence + reachability gate + headless engine run); verify re-runs\n"
-         "  the gate on an existing kit project; selftest needs no project.")
+         "  (presence + reachability gate + headless engine run + real-play check);\n"
+         "  verify re-runs the gate on an existing kit project; selftest needs no project.")
 
 
 def run_cli(project, args):

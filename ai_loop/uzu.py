@@ -3717,7 +3717,8 @@ TOOL_USAGE = {
              [--out PATH]
   2D platformer skeleton kit (B-2401): scaffold copies the kit parts
   into <project> and auto-runs verify (presence, the B-2402
-  reachability gate, and a headless engine run). The project slot is
+  reachability gate, a headless engine run, and the B-2404 real-play
+  verification). The project slot is
   required and comes before any options.""",
     "reach-check": """usage: uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
   Reachability gate (B-2402): <project-or-spec> is a level spec JSON

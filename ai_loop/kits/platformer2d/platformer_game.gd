@@ -6,11 +6,22 @@ extends Node2D
 ## collectible is taken it shows the clear time and offers a retry.
 ##
 ## Platforms are StaticBody2D with a drawn rectangle; the player start is
-## the centre of the spec's start platform. If platformer_level.json is
+## a spot on the spec's start platform with clear headroom (B-2404: the
+## quality evaluation found a kit game spawning directly under a
+## platform, so the first jump head-bumped). If platformer_level.json is
 ## missing, a small built-in level is used so the scene still runs.
+##
+## Presentation defaults (B-2404): a vertical-gradient background (the
+## spec's "background" {top, bottom} hex colours, kit defaults in
+## platformer_kit.BACKGROUND and presets/game/platformer2d.json), a
+## large outlined HUD counter pinned to the top-left, and the clear
+## message as a centred overlay on a dim panel -- never a small label
+## left wherever platforms happen to be.
 
 const PlayerScript := preload("res://platformer_kit/player.gd")
 const CollectibleScript := preload("res://platformer_kit/collectible.gd")
+
+const DEFAULT_BACKGROUND := {"top": "#1b2a4a", "bottom": "#3f6d9e"}
 
 var total := 0
 var collected_count := 0
@@ -18,6 +29,7 @@ var elapsed := 0.0
 var cleared := false
 var count_label: Label
 var clear_label: Label
+var clear_panel: ColorRect
 
 
 func _ready() -> void:
@@ -40,14 +52,11 @@ func _load_spec() -> Dictionary:
 
 
 func _build(spec: Dictionary) -> void:
+	_add_background(spec)
 	var platforms: Array = spec.get("platforms", [])
 	for p in platforms:
 		_add_platform(float(p["x"]), float(p["y"]), float(p["w"]))
-	var start_index := int(spec.get("start_platform", 0))
-	var start := Vector2(120, 560)
-	if start_index >= 0 and start_index < platforms.size():
-		var sp: Dictionary = platforms[start_index]
-		start = Vector2(float(sp["x"]) + float(sp["w"]) / 2.0, float(sp["y"]) - 40.0)
+	var start := _pick_start(platforms, int(spec.get("start_platform", 0)))
 	var player := CharacterBody2D.new()
 	player.set_script(PlayerScript)
 	player.position = start
@@ -73,12 +82,86 @@ func _build(spec: Dictionary) -> void:
 	add_child(layer)
 	count_label = Label.new()
 	count_label.position = Vector2(16, 12)
+	count_label.add_theme_font_size_override("font_size", 28)
+	count_label.add_theme_color_override("font_color", Color.WHITE)
+	count_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	count_label.add_theme_constant_override("outline_size", 8)
 	layer.add_child(count_label)
+	clear_panel = ColorRect.new()
+	clear_panel.color = Color(0, 0, 0, 0.55)
+	clear_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	clear_panel.visible = false
+	layer.add_child(clear_panel)
 	clear_label = Label.new()
-	clear_label.position = Vector2(360, 240)
+	clear_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	clear_label.add_theme_font_size_override("font_size", 44)
+	clear_label.add_theme_color_override("font_color", Color.WHITE)
+	clear_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	clear_label.add_theme_constant_override("outline_size", 10)
 	clear_label.visible = false
 	layer.add_child(clear_label)
 	_update_count()
+
+
+func _add_background(spec: Dictionary) -> void:
+	var bg: Dictionary = spec.get("background", {})
+	var top := Color.html(str(bg.get("top", DEFAULT_BACKGROUND["top"])))
+	var bottom := Color.html(str(bg.get("bottom", DEFAULT_BACKGROUND["bottom"])))
+	var gradient := Gradient.new()
+	gradient.set_color(0, top)
+	gradient.set_color(1, bottom)
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 1.0)
+	texture.width = 16
+	texture.height = 256
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	layer.add_child(rect)
+	add_child(layer)
+
+
+func _pick_start(platforms: Array, start_index: int) -> Vector2:
+	"""Player start: a spot on the start platform with nothing overhead
+	within jump reach, so the first jump never head-bumps (B-2404).
+	Candidates fan out from the platform centre toward both edges."""
+	if start_index < 0 or start_index >= platforms.size():
+		return Vector2(120, 560)
+	var sp: Dictionary = platforms[start_index]
+	var top := float(sp["y"])
+	var x0 := float(sp["x"])
+	var w := float(sp["w"])
+	var offsets: Array = [0.0]
+	var step := 40.0
+	while step < w / 2.0:
+		offsets.append(step)
+		offsets.append(-step)
+		step += 40.0
+	for off in offsets:
+		var cx := clampf(x0 + w / 2.0 + float(off), x0 + 20.0, x0 + w - 20.0)
+		if _headroom_clear(platforms, start_index, cx, top):
+			return Vector2(cx, top - 40.0)
+	return Vector2(x0 + w / 2.0, top - 40.0)
+
+
+func _headroom_clear(platforms: Array, self_index: int, cx: float, top: float) -> bool:
+	for j in range(platforms.size()):
+		if j == self_index:
+			continue
+		var p: Dictionary = platforms[j]
+		var py := float(p["y"])
+		if py < top and py > top - 200.0:
+			if cx + 14.0 > float(p["x"]) and cx - 14.0 < float(p["x"]) + float(p["w"]):
+				return false
+	return true
 
 
 func _add_platform(x: float, y: float, w: float) -> void:
@@ -109,6 +192,7 @@ func _on_collected(_item: Node) -> void:
 	if collected_count >= total and total > 0:
 		cleared = true
 		clear_label.text = "CLEAR!  time: %.1f s\npress R to retry" % elapsed
+		clear_panel.visible = true
 		clear_label.visible = true
 
 
