@@ -703,7 +703,12 @@ def self_test():
         assert timing["marks"]["[Frame] work worst"] >= timing["marks"]["[Frame] work average"] > 0, timing
         assert responses[11]["result"]["isError"], responses[11]
         found = json.loads(responses[12]["result"]["content"][0]["text"])
-        assert not responses[12]["result"]["isError"] and any(m["name"] == "sfx_make" for m in found["matches"]), found
+        # Since B-2501 grouped the catalog, MCP aliases such as sfx_make
+        # live under the representative entry's "also" list, not as
+        # top-level matches (same pattern as tests/test_catalog.py).
+        found_names = [m["name"] for m in found["matches"]] + [
+            a["name"] for m in found["matches"] for a in m.get("also", [])]
+        assert not responses[12]["result"]["isError"] and "sfx_make" in found_names, found
         missed = json.loads(responses[13]["result"]["content"][0]["text"])
         assert not responses[13]["result"]["isError"] and missed["count"] == 0, missed
         capped = json.loads(responses[14]["result"]["content"][0]["text"])
