@@ -218,7 +218,8 @@ or through ai_loop\\windows\\uzu.bat.
                   2D platformer skeleton kit (B-2401, see ai_loop/platformer_kit.py): scaffold
                   copies the kit parts (player character body with movement and jump,
                   collectible items with pickup counting, clear judge) into the project and
-                  auto-runs verify, the B-2402 reachability gate included.
+                  auto-runs verify: the B-2402 reachability gate plus a headless engine
+                  run that fails on script parse errors (B-2403).
   uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
                   reachability gate (B-2402, see ai_loop/reach_check.py): from the player
                   physics, compute the jump envelope and judge whether every platform and
@@ -1428,7 +1429,9 @@ def platformer_kit_cmd(project, args):
     """2D platformer skeleton kit (B-2401, see ai_loop/platformer_kit.py):
     [scaffold|verify|selftest] [--out <report.json>]. Scaffold creates a
     fresh project directory, so this command is exempt from the
-    project.godot requirement. Pure Python: no engine run."""
+    project.godot requirement. Verify also runs the project headless
+    under the engine binary (B-2403; that step reports "skipped" when
+    no binary is available)."""
     if HERE not in sys.path:
         sys.path.insert(0, HERE)
     import platformer_kit
@@ -3684,6 +3687,15 @@ def selftest(which):
 # usage instead of running on empty input.
 PROJECTLESS_TOOLS = ("idea", "review")
 
+# Tools whose project slot is required, but which create or write into
+# that slot (platformer-kit scaffolds a fresh project directory), so an
+# option parked in the slot is destructive rather than merely wrong:
+# `uzu.py platformer-kit --help` used to scaffold a directory literally
+# named "--help" (B-2403, found by the 2026-12-03 re-experiment). These
+# get the same --help handling as the projectless tools, and an option
+# in the project slot is a usage error instead of a directory name.
+PROJECT_SLOT_TOOLS = ("platformer-kit", "reach-check")
+
 TOOL_USAGE = {
     "idea": """usage: uzu.py idea [<project>] [--seed N] [--base X] [--theme Y] [--twist Z]
              [--title T] [--pattern N] [--format json|brief|worksheet]
@@ -3696,6 +3708,17 @@ TOOL_USAGE = {
                [--issue [--request-id ID]] [--out PATH]
   Legend-perspective game review (B-2301). The project slot is
   optional and only used by --issue.""",
+    "platformer-kit": """usage: uzu.py platformer-kit <project> [scaffold|verify|selftest]
+             [--out PATH]
+  2D platformer skeleton kit (B-2401): scaffold copies the kit parts
+  into <project> and auto-runs verify (presence, the B-2402
+  reachability gate, and a headless engine run). The project slot is
+  required and comes before any options.""",
+    "reach-check": """usage: uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
+  Reachability gate (B-2402): <project-or-spec> is a level spec JSON
+  (uzu-platformer-level/1) or a project directory holding
+  platformer_level.json. The slot is required and comes before any
+  options.""",
 }
 
 
@@ -3789,9 +3812,25 @@ def main(argv):
             # only consumed by --issue, which validates it as a
             # project and errors properly when it is not one.
             rest = [os.getcwd()] + list(rest)
+    elif tool in PROJECT_SLOT_TOOLS:
+        if any(a in ("-h", "--help") for a in rest) or (rest and rest[0] == "help"):
+            print(TOOL_USAGE[tool])
+            return 0
+        if not rest:
+            print(TOOL_USAGE[tool], file=sys.stderr)
+            return 2
+        if rest[0].startswith("-"):
+            print(json.dumps({"ok": False, "error": f"{tool} needs a project directory before any options\n{TOOL_USAGE[tool]}"}, ensure_ascii=False))
+            return 2
     elif not rest:
         print(__doc__, file=sys.stderr)
         return 2
+    elif rest[0] in ("-h", "--help", "help"):
+        # B-2403 audit: every other project-first command used to park
+        # an option in the project slot and answer a bogus "not a
+        # project" error. Print the usage instead of running anything.
+        print(__doc__)
+        return 0
     project = os.path.abspath(rest[0])
     if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))

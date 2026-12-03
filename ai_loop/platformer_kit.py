@@ -9,7 +9,12 @@ uzu-platformer-level/1). Scaffold copies the parts into
 <project>/platformer_kit/, writes a starter main.tscn and level spec,
 and immediately runs verify: file presence plus the B-2402 reachability
 gate (ai_loop/reach_check.py) over the level spec, so a level the player
-cannot physically finish fails at build time, not at play time.
+cannot physically finish fails at build time, not at play time. Verify
+also runs the project once under the engine binary, headless, and fails
+on script parse / load errors (B-2403: a kit script shipped with a
+Variant type-inference parse error that only a real engine run could
+see). When no engine binary is available that step reports "skipped"
+with the reason and does not fail the gate.
 
 Usage: ai_loop/uzu.py platformer-kit <project> [scaffold|verify|selftest]
        [--out <report.json>]
@@ -17,9 +22,12 @@ Usage: ai_loop/uzu.py platformer-kit <project> [scaffold|verify|selftest]
 Prints one JSON line (format uzu-platformer-kit/1). Standard library only.
 """
 
+import glob
 import json
 import os
+import platform
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -115,9 +123,71 @@ def scaffold(project):
     return report
 
 
+def find_engine_binary():
+    """The editor binary for the headless run: $GODOT, else the newest
+    editor build in the repo's bin/ (same rule as uzu.py find_godot).
+    Returns None when no binary is available."""
+    if os.environ.get("GODOT"):
+        return os.environ["GODOT"]
+    system = platform.system()
+    if system == "Windows":
+        patterns = ["godot.windows.editor*.console.exe", "godot.windows.editor*.exe"]
+    elif system == "Darwin":
+        patterns = ["godot.macos.editor*"]
+    else:
+        patterns = ["godot.linuxbsd.editor*"]
+    root = os.path.dirname(HERE)
+    for pattern in patterns:
+        found = [p for p in glob.glob(os.path.join(root, "bin", pattern)) if os.path.isfile(p)]
+        if found:
+            return max(found, key=os.path.getmtime)
+    return None
+
+
+ENGINE_ERROR_MARKERS = ("SCRIPT ERROR", "Parse Error", "Failed to load script")
+
+
+def engine_run_check(project):
+    """Run the project once under the engine binary, headless, and fail
+    on script parse / load errors (B-2403). A missing binary is a skip,
+    never a failure: the step reports status "skipped" with the reason
+    so the absence is explicit in the report instead of silent."""
+    binary = find_engine_binary()
+    if not binary or not os.path.isfile(binary):
+        return {
+            "status": "skipped",
+            "ran": False,
+            "binary": binary,
+            "reason": "engine binary not found (set $GODOT or build target=editor); "
+                      "headless run not performed",
+            "errors": [],
+        }
+    cmd = [binary, "--headless", "--quit-after", "60", "--path", project]
+    try:
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        output = proc.stdout.decode("utf-8", errors="replace")
+        exit_code = proc.returncode
+    except subprocess.TimeoutExpired:
+        return {"status": "fail", "ran": True, "binary": binary,
+                "reason": "engine run timed out after 180s", "errors": ["timeout"]}
+    errors = [line.strip() for line in output.splitlines()
+              if any(marker in line for marker in ENGINE_ERROR_MARKERS)][:5]
+    if exit_code != 0:
+        errors.append(f"engine exited with code {exit_code}")
+    return {
+        "status": "fail" if errors else "pass",
+        "ran": True,
+        "binary": binary,
+        "exit_code": exit_code,
+        "errors": errors,
+    }
+
+
 def verify(project):
     """The automatic gate for a kit project: parts present, level spec
-    present, and the B-2402 reachability check passing over that spec."""
+    present, the B-2402 reachability check passing over that spec, and
+    a headless engine run with no script parse / load errors (B-2403;
+    that step skips explicitly when no engine binary is available)."""
     missing = []
     for rel in ["project.godot", "main.tscn"] + [f"platformer_kit/{n}" for n in COMPONENTS]:
         if not os.path.isfile(os.path.join(project, rel)):
@@ -131,7 +201,11 @@ def verify(project):
             reach = reach_check.check_level(reach_check.load_spec(spec_path))
         except (OSError, ValueError) as e:
             reach = {"ok": False, "verdict": "fail", "errors": [f"cannot read level spec: {e}"]}
-    ok = not missing and reach is not None and reach.get("ok", False)
+    engine = engine_run_check(project) if not missing else {
+        "status": "skipped", "ran": False, "binary": None,
+        "reason": "project files missing; headless run not performed", "errors": []}
+    ok = (not missing and reach is not None and reach.get("ok", False)
+          and engine["status"] != "fail")
     return {
         "ok": ok,
         "format": FORMAT,
@@ -139,6 +213,7 @@ def verify(project):
         "project": project,
         "missing": missing,
         "reach_check": reach,
+        "engine_run": engine,
         "verdict": "pass" if ok else "fail",
     }
 
@@ -171,6 +246,7 @@ def selftest():
             "format": FORMAT,
             "action": "selftest",
             "scaffold_verdict": good["verdict"],
+            "engine_run_status": good["engine_run"]["status"],
             "broken_level_detected": detected,
             "broken_reach_verdict": (bad["reach_check"] or {}).get("verdict"),
         }
@@ -178,9 +254,16 @@ def selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+USAGE = ("usage: platformer-kit <project> [scaffold|verify|selftest] [--out PATH]\n"
+         "  scaffold copies the kit parts into the project and auto-runs verify\n"
+         "  (presence + reachability gate + headless engine run); verify re-runs\n"
+         "  the gate on an existing kit project; selftest needs no project.")
+
+
 def run_cli(project, args):
     """uzu.py platformer-kit entry: [scaffold|verify|selftest] may be a
-    positional word or --action; --out also writes the report."""
+    positional word or --action; --out also writes the report. Unknown
+    options are an error, never silently ignored (B-2403)."""
     action, out = "scaffold", None
     i = 0
     while i < len(args):
@@ -193,6 +276,9 @@ def run_cli(project, args):
         elif args[i] == "--out" and i + 1 < len(args):
             out = args[i + 1]
             i += 2
+        elif args[i].startswith("-"):
+            return {"ok": False, "format": FORMAT,
+                    "error": f"unknown option {args[i]!r}\n{USAGE}"}
         else:
             i += 1
     if action == "selftest":
@@ -210,8 +296,13 @@ def run_cli(project, args):
 
 
 def main(argv):
-    if not argv:
-        print(json.dumps({"ok": False, "error": "platformer-kit needs a project directory"}))
+    if argv and argv[0] in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    if not argv or argv[0].startswith("-"):
+        # An option in the project slot is a usage error, never a
+        # directory name (B-2403: "--help" used to be scaffolded).
+        print(json.dumps({"ok": False, "error": f"platformer-kit needs a project directory\n{USAGE}"}))
         return 2
     report = run_cli(os.path.abspath(argv[0]), argv[1:])
     print(json.dumps(report, ensure_ascii=False))

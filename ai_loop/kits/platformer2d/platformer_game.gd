@@ -28,7 +28,7 @@ func _ready() -> void:
 func _load_spec() -> Dictionary:
 	var path := "res://platformer_level.json"
 	if FileAccess.file_exists(path):
-		var parsed := JSON.parse_string(FileAccess.get_file_as_string(path))
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if typeof(parsed) == TYPE_DICTIONARY:
 			return parsed
 	return {
