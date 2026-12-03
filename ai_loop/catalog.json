@@ -328,7 +328,7 @@
   {
    "name": "idea",
    "kind": "cli",
-   "description": "",
+   "description": "game idea generation with the alphaPop conversion (B-2201, see ai_loop/game_idea.py): draw a base x theme x twist combination (deterministic for --seed) and convert it through the A/B questions, the irreplaceable point and the 5-layer fun check. The project slot is optional (options may come first); it is only used by --issue.",
    "tags": [
     "cli",
     "uzu.py"
@@ -336,7 +336,7 @@
    "source": "ai_loop/uzu.py",
    "required_capabilities": [],
    "fallback": null,
-   "usage": "uzu.py idea"
+   "usage": "uzu.py idea [<project>] [--seed N] [--base X] [--theme Y] [--twist Z] [--title T] [--pattern N] [--format json|brief|worksheet] [--issue [--request-id ID]] [--out PATH]"
   },
   {
    "name": "image-scene",
@@ -510,7 +510,7 @@
   {
    "name": "review",
    "kind": "cli",
-   "description": "",
+   "description": "legend-perspective game review (B-2301, see ai_loop/legend_review.py): select 2-4 viewpoints for a game plan or work and compose the review prompt verbatim. Thin materials return verdict \"insufficient\" with the missing pieces named. The project slot is optional (options may come first); it is only used by --issue.",
    "tags": [
     "cli",
     "uzu.py"
@@ -518,7 +518,7 @@
    "source": "ai_loop/uzu.py",
    "required_capabilities": [],
    "fallback": null,
-   "usage": "uzu.py review"
+   "usage": "uzu.py review [<project>] --subject TITLE [--genre G] [--text TEXT | --source FILE] [--perspectives id,id,...] [--count N] [--format json|prompt] [--issue [--request-id ID]] [--out PATH]"
   },
   {
    "name": "rig-check",
