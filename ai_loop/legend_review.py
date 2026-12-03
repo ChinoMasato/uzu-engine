@@ -1,9 +1,9 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 15 legend
+Reviews a game plan or work through the viewpoints of 21 legend
 game creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
-Toby Fox). Each viewpoint is an imitation framework distilled from
+Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -14,18 +14,18 @@ the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
 keyword hits, spread across the four axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 15 skills are never all read at once), and composes
+economy: the 21 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 15 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 21 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 15 names,
+sets must match; tests/test_legend_review.py pins the 21 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -112,6 +112,30 @@ PERSPECTIVES = [
      "watch": "プレイヤーの思い込みを、気持ちよく裏切れているか",
      "genres": ["RPG", "アドベンチャー", "ノベル"],
      "keywords": ["裏切り", "思い込み", "メタ", "意外", "どんでん返し", "優しさ"]},
+    {"id": "mikami", "name": "三上真司", "axis": "design",
+     "watch": "恐怖は敵の姿でなく「勝てるか分からない」状態の持続で作れているか。資源・視界・音を足りなくする側で緊張を作れているか",
+     "genres": ["ホラー", "アクション", "アドベンチャー"],
+     "keywords": ["恐怖", "ホラー", "資源", "弾薬", "視界", "緊張", "サバイバル"]},
+    {"id": "kamiya", "name": "神谷英樹", "axis": "design",
+     "watch": "その作品にしかないメカニズムを発明できているか。クライマックスを見せずに操作させているか",
+     "genres": ["アクション", "格闘"],
+     "keywords": ["スタイリッシュ", "操作感", "応答性", "クライマックス", "コンボ", "メカニズム", "発明"]},
+    {"id": "matsuno", "name": "松野泰己", "axis": "story",
+     "watch": "システムと物語を同じ盤で設計できているか。現実の構造を世界の仕組みに変換できているか",
+     "genres": ["RPG", "シミュレーション", "SRPG"],
+     "keywords": ["システム", "政治", "世界設定", "ジョブ", "数値", "タクティクス", "構造"]},
+    {"id": "ueda", "name": "上田文人", "axis": "people",
+     "watch": "削った分を「相棒一人を生かす」ことに集中できているか。持続する接触で関係を作れているか",
+     "genres": ["アドベンチャー", "アクション"],
+     "keywords": ["相棒", "パートナー", "関係", "引き算", "手をつなぐ", "感情", "静か"]},
+    {"id": "howard", "name": "トッド・ハワード", "axis": "people",
+     "watch": "世界を先に渡し、物語をプレイヤー自身に作らせているか",
+     "genres": ["RPG", "オープンワールド", "アドベンチャー"],
+     "keywords": ["オープンワールド", "自由", "サンドボックス", "MOD", "プレイヤー主導", "世界", "探索"]},
+    {"id": "newell", "name": "ゲイブ・ニューウェル", "axis": "craft",
+     "watch": "面白さも市場も、思い込みでなくプレイヤーの実際の行動の観察で決めているか",
+     "genres": [],
+     "keywords": ["テストプレイ", "観察", "プラットフォーム", "ユーザー生成", "データ", "反応", "MOD"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
