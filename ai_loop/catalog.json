@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 53,
+  "cli": 54,
   "command": 78,
-  "mcp": 110,
+  "mcp": 111,
   "preset": 7,
-  "script": 82,
+  "script": 83,
   "class": 16,
-  "total": 346
+  "total": 349
  },
  "entries": [
   {
@@ -506,6 +506,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py replay-compare --expected PATH --actual PATH [--snapshots]"
+  },
+  {
+   "name": "review",
+   "kind": "cli",
+   "description": "",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py review"
   },
   {
    "name": "rig-check",
@@ -3381,6 +3394,23 @@
    }
   },
   {
+   "name": "review_game",
+   "kind": "mcp",
+   "description": "Review a game plan or work through legend creator viewpoints (uzu-game-review/1, B-2301): select 2-4 of the 15 legend game creators' viewpoints (imitation frameworks distilled from their PUBLIC materials -- NOT the creators' own views or words, never quote them as such) by genre affinity and keyword fit, spread across the design / story / people / craft axes, and compose the full review prompt verbatim (fixed mode) embedding ONLY the selected viewpoints' skill texts. Returns the structured package: materials verdict, the selected viewpoints and the prompt. Thin or missing materials return verdict=insufficient (cannot judge) with the missing pieces named instead of a fabricated review. With issue=true the prompt is also filed as a fixed-mode prompt request (uzu-prompt-request/1, B-1327) in the project. Materials come from subject/genre/text or from source (a JSON file with subject/genre/text, or a plain text file).",
+   "tags": [
+    "game",
+    "mcp",
+    "review"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "review",
+    "command": ""
+   }
+  },
+  {
    "name": "rig_check",
    "kind": "mcp",
    "description": "Bone/rig sanity check for a skinned GLB (uzu-rig-check/1, B-1810), standard library only (no engine, no Blender): hierarchy/template completeness, weight sums and unskinned vertices, dominant weights placed on far bones while a much closer bone exists (auto-weight misassignment), joint placement vs driven-vertex centroids, left/right symmetry, and a sampled skinning stress test per joint. Returns per-bone flags and a pass/warn/fail verdict.",
@@ -4427,6 +4457,18 @@
     "script"
    ],
    "source": "ai_loop/kuwahara_tool.gd",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "legend_review",
+   "kind": "script",
+   "description": "Legend-perspective game review (B-2301).",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/legend_review.py",
    "required_capabilities": [],
    "fallback": null
   },
