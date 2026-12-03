@@ -28,6 +28,19 @@ defaults (gradient background from the spec's "background" colours,
 a large outlined HUD counter, the clear message as a centred overlay)
 and picks a start spot with clear headroom.
 
+B-2405 puts a named look and pickup feedback on that same path: the
+level spec carries a "look" section (ai_loop/kits/platformer2d/ parts
+read it, presets/game/platformer2d.json publishes the numbers) that
+fixes the platform colours, the player's body / belly / eye colours,
+the collectibles' glowing pulse, and the clear accent, and collecting
+an item fires a code-drawn pickup effect (expanding ring, flash and
+sparks, kits/platformer2d/pickup_effect.gd) plus a squash pop on the
+player and the HUD counter -- no extra call for the game author to
+remember, and no physics or collection-shape change. The fork's
+UZUJuice singleton is deliberately not used: the kit parts stay plain
+GDScript that also parses on stock Godot, which the 2026-12-04
+quality evaluation counted as a robustness point.
+
 Usage: ai_loop/uzu.py platformer-kit <project> [scaffold|verify|selftest]
        [--out <report.json>]
        (also exposed as the MCP tool "platformer_kit")
@@ -50,13 +63,42 @@ import reach_check  # noqa: E402
 
 FORMAT = "uzu-platformer-kit/1"
 KIT_DIR = os.path.join(HERE, "kits", "platformer2d")
-COMPONENTS = ["player.gd", "collectible.gd", "platformer_game.gd", "playtest.gd"]
+COMPONENTS = ["player.gd", "collectible.gd", "platformer_game.gd", "playtest.gd",
+              "pickup_effect.gd"]
 
 PHYSICS = {"move_speed": 240.0, "jump_velocity": -620.0, "gravity": 1200.0}
 
 # Presentation default (B-2404): vertical-gradient background colours,
 # written into the level spec and mirrored in presets/game/platformer2d.json.
 BACKGROUND = {"top": "#1b2a4a", "bottom": "#3f6d9e"}
+
+# Named look (B-2405): the palette the kit parts paint with unless the
+# level spec's "look" section overrides it -- warm platforms against
+# the dusk-blue background, a bright player with dark eyes, gold
+# collectibles, and the same gold as the clear accent. Written into
+# the level spec and mirrored in presets/game/platformer2d.json.
+LOOK = {
+    "name": "hikari",
+    "platform": "#6b4f35",
+    "platform_top": "#c99a5b",
+    "player": "#57c8ff",
+    "player_belly": "#d8f4ff",
+    "player_eye": "#12242f",
+    "collectible_core": "#fff3b0",
+    "collectible_glow": "#ffd94d",
+    "clear_accent": "#ffd94d",
+}
+
+# Look animation numbers (B-2405), same mirroring: the collectible
+# pulse / sway live in collectible.gd, the pickup effect's lifetime in
+# pickup_effect.gd, and presets/game/platformer2d.json publishes all
+# of them as data.
+LOOK_ANIM = {
+    "collectible_pulse_scale": 0.16,
+    "collectible_pulse_period": 1.1,
+    "collectible_sway_px": 3.0,
+    "pickup_effect_seconds": 0.45,
+}
 
 PROJECT_GODOT = """; Engine configuration file.
 ; It's best edited using the editor UI and not directly.
@@ -91,6 +133,7 @@ def default_level_spec():
         "format": reach_check.SPEC_FORMAT,
         "physics": dict(PHYSICS),
         "background": dict(BACKGROUND),
+        "look": dict(LOOK),
         "platforms": [
             {"x": 40, "y": 600, "w": 500},
             {"x": 420, "y": 480, "w": 220},

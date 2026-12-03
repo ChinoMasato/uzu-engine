@@ -17,11 +17,33 @@ extends Node2D
 ## large outlined HUD counter pinned to the top-left, and the clear
 ## message as a centred overlay on a dim panel -- never a small label
 ## left wherever platforms happen to be.
+##
+## Named look and pickup feedback (B-2405): the spec's "look" section
+## (kit defaults in platformer_kit.LOOK, published in the same preset)
+## fixes the platform body and lit top edge, the player's body with a
+## pale belly and dark eyes that face the move direction, the
+## collectibles' colours and the clear accent. Collecting an item
+## spawns the kit's pickup effect at the item's spot and pops the
+## player and the HUD counter -- feedback the game gets by default,
+## not by remembering another call.
 
 const PlayerScript := preload("res://platformer_kit/player.gd")
 const CollectibleScript := preload("res://platformer_kit/collectible.gd")
+const PickupEffectScript := preload("res://platformer_kit/pickup_effect.gd")
 
 const DEFAULT_BACKGROUND := {"top": "#1b2a4a", "bottom": "#3f6d9e"}
+
+const DEFAULT_LOOK := {
+	"name": "hikari",
+	"platform": "#6b4f35",
+	"platform_top": "#c99a5b",
+	"player": "#57c8ff",
+	"player_belly": "#d8f4ff",
+	"player_eye": "#12242f",
+	"collectible_core": "#fff3b0",
+	"collectible_glow": "#ffd94d",
+	"clear_accent": "#ffd94d",
+}
 
 var total := 0
 var collected_count := 0
@@ -30,6 +52,12 @@ var cleared := false
 var count_label: Label
 var clear_label: Label
 var clear_panel: ColorRect
+var look: Dictionary = {}
+var player_node: CharacterBody2D
+var player_visual: Node2D
+var facing := 1.0
+var pop := 0.0
+var label_pop := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +80,7 @@ func _load_spec() -> Dictionary:
 
 
 func _build(spec: Dictionary) -> void:
+	look = _look_of(spec)
 	_add_background(spec)
 	var platforms: Array = spec.get("platforms", [])
 	for p in platforms:
@@ -65,16 +94,17 @@ func _build(spec: Dictionary) -> void:
 	rect.size = Vector2(28, 36)
 	pshape.shape = rect
 	player.add_child(pshape)
-	var pvisual := Polygon2D.new()
-	pvisual.polygon = PackedVector2Array([Vector2(-14, -18), Vector2(14, -18), Vector2(14, 18), Vector2(-14, 18)])
-	pvisual.color = Color(0.35, 0.75, 1.0)
-	player.add_child(pvisual)
+	player_visual = _make_player_visual()
+	player.add_child(player_visual)
 	add_child(player)
 	player.start_position = start
+	player_node = player
 	for c in spec.get("collectibles", []):
 		var item := Area2D.new()
 		item.set_script(CollectibleScript)
 		item.position = Vector2(float(c["x"]), float(c["y"]))
+		item.core_color = _look_color("collectible_core")
+		item.glow_color = _look_color("collectible_glow")
 		item.collected.connect(_on_collected)
 		add_child(item)
 		total += 1
@@ -97,12 +127,58 @@ func _build(spec: Dictionary) -> void:
 	clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	clear_label.add_theme_font_size_override("font_size", 44)
-	clear_label.add_theme_color_override("font_color", Color.WHITE)
+	clear_label.add_theme_color_override("font_color", _look_color("clear_accent"))
 	clear_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	clear_label.add_theme_constant_override("outline_size", 10)
 	clear_label.visible = false
 	layer.add_child(clear_label)
 	_update_count()
+
+
+func _look_of(spec: Dictionary) -> Dictionary:
+	var merged := DEFAULT_LOOK.duplicate()
+	var over: Dictionary = spec.get("look", {})
+	for key in over:
+		merged[key] = over[key]
+	return merged
+
+
+func _look_color(key: String) -> Color:
+	return Color.html(str(look.get(key, DEFAULT_LOOK[key])))
+
+
+func _circle_polygon(centre: Vector2, radius: float, points: int = 12) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(points):
+		var a := TAU * float(i) / float(points)
+		out.append(centre + Vector2(cos(a), sin(a)) * radius)
+	return out
+
+
+func _make_player_visual() -> Node2D:
+	"""The look's player (B-2405): a rounded body in the look's player
+	colour, a pale belly patch and two dark eyes toward the facing
+	side. Everything hangs under one Node2D so the game can flip it
+	with the move direction and pop it on a pickup, presentation only
+	-- the collision shape is a sibling and never scales."""
+	var root := Node2D.new()
+	var body := Polygon2D.new()
+	body.polygon = PackedVector2Array([
+		Vector2(-11, -17), Vector2(11, -17), Vector2(14, -8), Vector2(14, 10),
+		Vector2(10, 17), Vector2(-10, 17), Vector2(-14, 10), Vector2(-14, -8)])
+	body.color = _look_color("player")
+	root.add_child(body)
+	var belly := Polygon2D.new()
+	belly.polygon = _circle_polygon(Vector2(1, 7), 6.5)
+	belly.scale = Vector2(1.0, 1.25)
+	belly.color = _look_color("player_belly")
+	root.add_child(belly)
+	for ex in [4.5, 11.0]:
+		var eye := Polygon2D.new()
+		eye.polygon = _circle_polygon(Vector2(ex, -6), 2.6)
+		eye.color = _look_color("player_eye")
+		root.add_child(eye)
+	return root
 
 
 func _add_background(spec: Dictionary) -> void:
@@ -174,8 +250,12 @@ func _add_platform(x: float, y: float, w: float) -> void:
 	body.add_child(shape)
 	var visual := Polygon2D.new()
 	visual.polygon = PackedVector2Array([Vector2(-w / 2, -10), Vector2(w / 2, -10), Vector2(w / 2, 10), Vector2(-w / 2, 10)])
-	visual.color = Color(0.45, 0.4, 0.38)
+	visual.color = _look_color("platform")
 	body.add_child(visual)
+	var top := Polygon2D.new()
+	top.polygon = PackedVector2Array([Vector2(-w / 2, -10), Vector2(w / 2, -10), Vector2(w / 2, -5), Vector2(-w / 2, -5)])
+	top.color = _look_color("platform_top")
+	body.add_child(top)
 	add_child(body)
 
 
@@ -184,9 +264,27 @@ func _process(delta: float) -> void:
 		elapsed += delta
 	if cleared and Input.is_physical_key_pressed(KEY_R):
 		get_tree().reload_current_scene()
+	_update_presentation(delta)
 
 
-func _on_collected(_item: Node) -> void:
+func _update_presentation(delta: float) -> void:
+	"""Facing flip and the pickup pops (B-2405). Visual only: the
+	player's collision and physics are never scaled or moved here."""
+	if player_node != null and absf(player_node.velocity.x) > 1.0:
+		facing = signf(player_node.velocity.x)
+	pop = maxf(0.0, pop - delta / 0.25)
+	label_pop = maxf(0.0, label_pop - delta / 0.3)
+	if player_visual != null:
+		player_visual.scale = Vector2(facing * (1.0 + 0.18 * pop), 1.0 - 0.12 * pop)
+	if count_label != null:
+		var s := 1.0 + 0.3 * label_pop
+		count_label.scale = Vector2(s, s)
+
+
+func _on_collected(item: Node) -> void:
+	_spawn_pickup_effect(item.global_position)
+	pop = 1.0
+	label_pop = 1.0
 	collected_count += 1
 	_update_count()
 	if collected_count >= total and total > 0:
@@ -196,5 +294,15 @@ func _on_collected(_item: Node) -> void:
 		clear_label.visible = true
 
 
+func _spawn_pickup_effect(at: Vector2) -> void:
+	var fx := Node2D.new()
+	fx.set_script(PickupEffectScript)
+	fx.position = at
+	fx.core_color = _look_color("collectible_core")
+	fx.glow_color = _look_color("collectible_glow")
+	add_child(fx)
+
+
 func _update_count() -> void:
 	count_label.text = "collected: %d / %d" % [collected_count, total]
+	count_label.pivot_offset = Vector2(70, 20)

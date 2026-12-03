@@ -219,7 +219,9 @@ or through ai_loop\\windows\\uzu.bat.
                   copies the kit parts (player character body with movement and jump,
                   collectible items with pickup counting, clear judge) into the project and
                   auto-runs verify: the B-2402 reachability gate plus a headless engine
-                  run that fails on script parse errors (B-2403).
+                  run that fails on script parse errors (B-2403). The kit also carries a
+                  named look and pickup feedback by default (B-2405): palette, glowing
+                  pulsing collectibles and a code-drawn pickup burst from the preset.
   uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
                   reachability gate (B-2402, see ai_loop/reach_check.py): from the player
                   physics, compute the jump envelope and judge whether every platform and
