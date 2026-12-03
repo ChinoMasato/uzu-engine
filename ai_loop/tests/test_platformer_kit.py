@@ -65,6 +65,79 @@ class ScaffoldTest(unittest.TestCase):
         self.assertTrue(report["broken_level_detected"])
 
 
+class KitSourceGuardTest(unittest.TestCase):
+    """B-2403: the kit ships GDScript the target fork binary must parse.
+    The re-experiment found platformer_game.gd inferring a variable's
+    type from JSON.parse_string (a Variant) -- a warning treated as an
+    error, so a scaffolded project did not start at all. Pin the class
+    of bug statically: no `:=` whose right-hand side is a Variant-
+    returning call (JSON.parse_string / Dictionary.get) in the kit."""
+
+    def test_no_variant_inference_in_kit_sources(self):
+        import re
+        pattern = re.compile(r":=\s*(JSON\.parse_string|[\w.\[\]]+\.get\()")
+        for name in platformer_kit.COMPONENTS:
+            source = (LOOP / "kits" / "platformer2d" / name).read_text(encoding="utf-8")
+            for lineno, line in enumerate(source.splitlines(), 1):
+                self.assertIsNone(pattern.search(line), f"{name}:{lineno}: {line.strip()}")
+
+
+class EngineRunTest(unittest.TestCase):
+    """B-2403: verify carries a headless engine-run step. With a binary
+    it must pass on the shipped kit and fail on the parse error the
+    re-experiment hit; without a binary it must report "skipped" and
+    leave the rest of the gate standing."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name) / "proj"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_verify_reports_engine_run(self):
+        report = platformer_kit.scaffold(str(self.project))
+        engine = report["engine_run"]
+        if platformer_kit.find_engine_binary():
+            self.assertEqual(engine["status"], "pass", engine)
+            self.assertTrue(engine["ran"])
+        else:
+            self.assertEqual(engine["status"], "skipped", engine)
+        self.assertTrue(report["ok"], report)
+
+    def test_engine_run_catches_the_re_experiment_parse_error(self):
+        if not platformer_kit.find_engine_binary():
+            self.skipTest("no engine binary in this environment")
+        platformer_kit.scaffold(str(self.project))
+        game = self.project / "platformer_kit" / "platformer_game.gd"
+        source = game.read_text(encoding="utf-8")
+        self.assertIn("var parsed: Variant = JSON.parse_string", source)
+        game.write_text(source.replace("var parsed: Variant = JSON.parse_string",
+                                       "var parsed := JSON.parse_string"), encoding="utf-8")
+        report = platformer_kit.verify(str(self.project))
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["engine_run"]["status"], "fail", report["engine_run"])
+        self.assertTrue(any("Parse Error" in e for e in report["engine_run"]["errors"]))
+
+    def test_missing_binary_skips_without_failing(self):
+        platformer_kit.scaffold(str(self.project))
+        original = platformer_kit.find_engine_binary
+        platformer_kit.find_engine_binary = lambda: None
+        try:
+            report = platformer_kit.verify(str(self.project))
+        finally:
+            platformer_kit.find_engine_binary = original
+        self.assertEqual(report["engine_run"]["status"], "skipped")
+        self.assertFalse(report["engine_run"]["ran"])
+        self.assertIn("not found", report["engine_run"]["reason"])
+        self.assertTrue(report["ok"], report)
+
+    def test_selftest_reports_engine_run_status(self):
+        report = platformer_kit.selftest()
+        self.assertTrue(report["ok"], report)
+        self.assertIn(report["engine_run_status"], ("pass", "skipped"))
+
+
 class CatalogDiscoveryTest(unittest.TestCase):
     """The experiment's zero-hit searches must hit the kit now."""
 

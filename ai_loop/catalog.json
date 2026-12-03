@@ -445,7 +445,7 @@
   {
    "name": "platformer-kit",
    "kind": "cli",
-   "description": "2D platformer skeleton kit (B-2401, see ai_loop/platformer_kit.py): scaffold copies the kit parts (player character body with movement and jump, collectible items with pickup counting, clear judge) into the project and auto-runs verify, the B-2402 reachability gate included.",
+   "description": "2D platformer skeleton kit (B-2401, see ai_loop/platformer_kit.py): scaffold copies the kit parts (player character body with movement and jump, collectible items with pickup counting, clear judge) into the project and auto-runs verify: the B-2402 reachability gate plus a headless engine run that fails on script parse errors (B-2403).",
    "tags": [
     "cli",
     "uzu.py"
@@ -3224,7 +3224,7 @@
   {
    "name": "platformer_kit",
    "kind": "mcp",
-   "description": "2D platformer skeleton kit (uzu-platformer-kit/1, B-2401): scaffold copies the reusable kit parts (a player character body with left/right movement and jump, collectible items with a pickup event and counter, and a clear judge -- collect every item to clear, with clear time and retry) from ai_loop/kits/platformer2d/ into the project, writes a starter main.tscn and a level spec (platformer_level.json, uzu-platformer-level/1), and automatically runs verify: part presence plus the B-2402 reachability gate over the level. action=verify re-runs the gate on an existing kit project; action=selftest scaffolds into a temp project and proves the gate also catches a broken level. Physics numbers are published as data in ai_loop/presets/game/platformer2d.json.",
+   "description": "2D platformer skeleton kit (uzu-platformer-kit/1, B-2401): scaffold copies the reusable kit parts (a player character body with left/right movement and jump, collectible items with a pickup event and counter, and a clear judge -- collect every item to clear, with clear time and retry) from ai_loop/kits/platformer2d/ into the project, writes a starter main.tscn and a level spec (platformer_level.json, uzu-platformer-level/1), and automatically runs verify: part presence plus the B-2402 reachability gate over the level plus a headless engine run that fails on script parse / load errors (B-2403; the run step reports skipped when no engine binary is available). action=verify re-runs the gate on an existing kit project; action=selftest scaffolds into a temp project and proves the gate also catches a broken level. Physics numbers are published as data in ai_loop/presets/game/platformer2d.json.",
    "tags": [
     "kit",
     "mcp",

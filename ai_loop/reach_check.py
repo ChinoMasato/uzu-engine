@@ -208,9 +208,15 @@ def resolve_spec_path(project_or_spec, spec_arg=None):
     return project_or_spec
 
 
+USAGE = ("usage: reach-check <project-or-spec> [--spec FILE] [--out PATH]\n"
+         "  <project-or-spec> is a level spec JSON (uzu-platformer-level/1) or a\n"
+         "  project directory holding platformer_level.json.")
+
+
 def run_cli(project, args):
     """uzu.py reach-check entry: project slot is a spec file or a project
-    directory; --spec overrides, --out also writes the report."""
+    directory; --spec overrides, --out also writes the report. Unknown
+    options are an error, never silently ignored (B-2403)."""
     spec_arg, out = None, None
     i = 0
     while i < len(args):
@@ -220,6 +226,9 @@ def run_cli(project, args):
         elif args[i] == "--out" and i + 1 < len(args):
             out = args[i + 1]
             i += 2
+        elif args[i].startswith("-"):
+            return {"ok": False, "format": FORMAT, "verdict": "fail",
+                    "errors": [f"unknown option {args[i]!r}\n{USAGE}"]}
         else:
             i += 1
     path = resolve_spec_path(project, spec_arg)
@@ -240,8 +249,13 @@ def run_cli(project, args):
 
 
 def main(argv):
-    if not argv:
-        print(json.dumps({"ok": False, "error": "reach-check needs a project directory or a level spec file"}))
+    if argv and argv[0] in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    if not argv or argv[0].startswith("-"):
+        # An option in the project slot is a usage error, never a path
+        # (B-2403, same entry bug class as platformer-kit --help).
+        print(json.dumps({"ok": False, "error": f"reach-check needs a project directory or a level spec file\n{USAGE}"}))
         return 2
     report = run_cli(argv[0], argv[1:])
     print(json.dumps(report, ensure_ascii=False))
