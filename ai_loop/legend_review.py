@@ -1,13 +1,15 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 34 legend
+Reviews a game plan or work through the viewpoints of 38 legend
 creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
 Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell,
 Druckmann, Lake, Levine, Barone, McMillen, Pope, plus the game
-composers Uematsu, Shimomura, Sugiyama and Mitsuda, and three
+composers Uematsu, Shimomura, Sugiyama and Mitsuda, three
 lenses from outside games: Miyazaki Hayao (anime), Toriyama
-(manga) and Csikszentmihalyi (psychology)). Each viewpoint is an imitation framework distilled from
+(manga) and Csikszentmihalyi (psychology), and four lenses on
+documents and presentations themselves: Reynolds, Duarte,
+Tufte and Feynman). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -18,18 +20,18 @@ the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
 keyword hits, spread across the four axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 34 skills are never all read at once), and composes
+economy: the 38 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 34 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 38 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 34 names,
+sets must match; tests/test_legend_review.py pins the 38 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -192,6 +194,22 @@ PERSPECTIVES = [
      "watch": "プレイヤーが知覚する挑戦と技能が高く釣り合う領域（フロー）に置けているか。退屈と不安のどちらにも落ちていないか",
      "genres": [],
      "keywords": ["フロー", "没入", "難易度", "退屈", "不安", "挑戦", "集中"]},
+    {"id": "reynolds", "name": "ガー・レイノルズ", "axis": "design",
+     "watch": "スライドが主役になっていないか、削ることでメッセージが増幅されているか",
+     "genres": [],
+     "keywords": ["スライド", "プレゼン", "発表", "資料", "削る", "余白", "デザイン"]},
+    {"id": "duarte", "name": "ナンシー・デュアルテ", "axis": "story",
+     "watch": "聴き手が主人公として変容する旅になっているか、1枚が3秒で伝わるか",
+     "genres": [],
+     "keywords": ["スライド", "プレゼン", "発表", "聴き手", "資料", "変容", "物語"]},
+    {"id": "tufte", "name": "エドワード・タフティ", "axis": "design",
+     "watch": "その1枚は、証拠を正直に、密に、比較できる形で見せているか",
+     "genres": [],
+     "keywords": ["グラフ", "表", "図", "データ", "資料", "証拠", "比較"]},
+    {"id": "feynman", "name": "リチャード・ファインマン", "axis": "craft",
+     "watch": "名前ではなく、物が実際にどう振る舞うかで、理解したかどうかを見る",
+     "genres": [],
+     "keywords": ["説明", "授業", "教える", "理解", "資料", "講義", "定義"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
