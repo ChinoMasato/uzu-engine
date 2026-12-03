@@ -1,0 +1,313 @@
+"""Legend-perspective game review (B-2301).
+
+Reviews a game plan or work through the viewpoints of 15 legend
+game creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
+Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
+Toby Fox). Each viewpoint is an imitation framework distilled from
+that creator's PUBLIC materials (books, videos, talks, interviews)
+by the Nuwa method -- it is NOT the person's own view or words, and
+must never be quoted as such. That disclaimer is part of every
+output this module builds.
+
+Following the engine's two-way principle (BRIEFING, 2026-11-24),
+the engine itself does not judge games: it deterministically
+selects 2-4 viewpoints that fit the subject (genre affinity and
+keyword hits, spread across the four axes so the selection does
+not skew), loads ONLY the selected viewpoints' data (token
+economy: the 15 skills are never all read at once), and composes
+the full review prompt verbatim (fixed mode, B-1327) for an AI to
+execute. When the materials are too thin to judge, the result is
+"insufficient" (判定不能) with the missing pieces named, instead
+of a fabricated review.
+
+Data: ai_loop/legend_data/ is a bundled COPY of the master skills
+in ~/workspace/custom-skills/ (the 15 *-perspective folders, the
+game-creator-perspectives hub and the legend-perspective-review
+procedure). The master is the skills side; when a master skill is
+updated, re-copy the folders into legend_data/ to sync (the file
+sets must match; tests/test_legend_review.py pins the 15 names,
+their axes and that every bundled SKILL.md loads). The review
+procedure and the output template follow
+legend_data/legend-perspective-review/SKILL.md.
+Standard library only.
+"""
+import os
+
+FORMAT = "uzu-game-review/1"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legend_data")
+
+DISCLAIMER = ("この視点は本人の見解ではなく、公開資料から読み取った"
+              "「考え方のクセ」を物差しにしたチェックです。")
+
+AXES = ["design", "story", "people", "craft"]
+AXIS_NAMES = {
+    "design": "遊びの設計を見る",
+    "story": "物語と感情を見る",
+    "people": "人と世界を作る",
+    "craft": "作り方と続け方を見る",
+}
+
+# id -> (name, axis, what they watch, genre affinities, keywords)
+# "watch" lines and the axis split are the hub's table
+# (legend_data/game-creator-perspectives/SKILL.md); genre and
+# keyword hints follow legend-perspective-review's selection guide.
+PERSPECTIVES = [
+    {"id": "sakurai", "name": "桜井政博", "axis": "design",
+     "watch": "遊びの核は言語化できるか。リスクとリターンの配置、間口と奥行き、見せ方",
+     "genres": ["アクション", "対戦", "パーティ", "格闘"],
+     "keywords": ["リスク", "リターン", "駆け引き", "初心者", "上級者", "間口", "見せ方", "プレゼン", "核"]},
+    {"id": "miyamoto", "name": "宮本茂", "axis": "design",
+     "watch": "遊びの種は日常から来ているか。初めて触る人の顔が見えているか",
+     "genres": ["アクション", "アドベンチャー", "パズル", "ファミリー"],
+     "keywords": ["初めて", "日常", "入口", "説明なし", "直感", "家族", "子ども", "触って"]},
+    {"id": "miyazaki", "name": "宮崎英高", "axis": "design",
+     "watch": "難しさが達成感のために設計されているか。死とリトライに意味があるか",
+     "genres": ["アクション", "ローグライク", "ソウルライク", "格闘", "探索"],
+     "keywords": ["難易度", "難しい", "死", "リトライ", "達成感", "ボス", "手応え", "理不尽"]},
+    {"id": "tajiri", "name": "田尻智", "axis": "design",
+     "watch": "自分の体験から、集める・交換する遊びが生まれているか（資料薄）",
+     "genres": ["RPG", "収集", "育成", "アドベンチャー"],
+     "keywords": ["集める", "交換", "収集", "図鑑", "捕まえる", "体験"]},
+    {"id": "horii", "name": "堀井雄二", "axis": "story",
+     "watch": "導入で迷わせていないか。物語のレールに乗せて運べているか",
+     "genres": ["RPG", "アドベンチャー", "ノベル"],
+     "keywords": ["導入", "物語", "迷う", "チュートリアル", "序盤", "仲間", "町"]},
+    {"id": "sakaguchi", "name": "坂口博信", "axis": "story",
+     "watch": "物語の力でプレイヤーを最後まで連れていけるか",
+     "genres": ["RPG", "ノベル", "アドベンチャー"],
+     "keywords": ["物語", "ストーリー", "最後まで", "感動", "仲間", "別れ"]},
+    {"id": "yokoo", "name": "横尾太郎", "axis": "story",
+     "watch": "プレイヤーの心が一番動く瞬間から逆算して作れているか",
+     "genres": ["RPG", "ノベル", "ホラー", "アクション"],
+     "keywords": ["感情", "ピーク", "逆算", "周回", "エンディング", "救い", "絶望"]},
+    {"id": "kojima", "name": "小島秀夫", "axis": "story",
+     "watch": "テーマが一言で言えて、遊び方そのものに埋め込まれているか",
+     "genres": ["ステルス", "アドベンチャー", "アクション"],
+     "keywords": ["テーマ", "一言", "コンセプト", "繋がり", "メッセージ", "孤独"]},
+    {"id": "nomura", "name": "野村哲也", "axis": "people",
+     "watch": "キャラクターが立っているか（資料薄）",
+     "genres": ["RPG", "アクション"],
+     "keywords": ["キャラクター", "キャラ", "主人公", "デザイン", "見た目", "衣装"]},
+    {"id": "masuda", "name": "増田順一", "axis": "people",
+     "watch": "音とやさしさで、初めて遊ぶ子どもの手が止まらないか",
+     "genres": ["RPG", "リズム", "ファミリー", "育成"],
+     "keywords": ["音", "BGM", "効果音", "音楽", "子ども", "やさしい", "標識"]},
+    {"id": "nagoshi", "name": "名越稔洋", "axis": "people",
+     "watch": "誰に絞って届けるか、そして売れるか",
+     "genres": ["アクション", "アドベンチャー", "オープンワールド"],
+     "keywords": ["誰に", "ターゲット", "売れる", "大人", "街", "絞る"]},
+    {"id": "iwata", "name": "岩田聡", "axis": "craft",
+     "watch": "作る人を不安にさせない環境があるか。最後は遊ぶ人の心で測る",
+     "genres": [],
+     "keywords": ["チーム", "環境", "作る人", "長期", "信頼", "開発体制"]},
+    {"id": "yoshida", "name": "吉田直樹", "axis": "craft",
+     "watch": "失敗を言語化し、直す計画を見せ続けられるか。運営と信頼",
+     "genres": ["オンライン", "MMO", "運営"],
+     "keywords": ["運営", "失敗", "立て直し", "信頼", "アップデート", "サービス", "続け"]},
+    {"id": "zun", "name": "ZUN", "axis": "craft",
+     "watch": "作りたいものを、一人で作り切れる大きさに収めているか",
+     "genres": ["シューティング", "弾幕", "同人"],
+     "keywords": ["一人", "個人", "同人", "作りたい", "規模", "弾幕", "作り切る"]},
+    {"id": "tobyfox", "name": "Toby Fox", "axis": "craft",
+     "watch": "プレイヤーの思い込みを、気持ちよく裏切れているか",
+     "genres": ["RPG", "アドベンチャー", "ノベル"],
+     "keywords": ["裏切り", "思い込み", "メタ", "意外", "どんでん返し", "優しさ"]},
+]
+
+BY_ID = {p["id"]: p for p in PERSPECTIVES}
+
+MIN_TEXT_CHARS = 40
+
+
+def skill_dir(perspective_id):
+    return os.path.join(DATA_DIR, f"{perspective_id}-perspective")
+
+
+def load_skill(perspective_id):
+    """The bundled SKILL.md text of one perspective. Only the
+    selected perspectives are ever loaded (token economy)."""
+    if perspective_id not in BY_ID:
+        raise ValueError(f"unknown perspective '{perspective_id}' "
+                         f"(known: {', '.join(BY_ID)})")
+    path = os.path.join(skill_dir(perspective_id), "SKILL.md")
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def assess_materials(subject, genre, text):
+    """What a review can and cannot judge from the materials.
+    Thin materials are a result, not an error: the review must say
+    判定不能 for what it cannot see instead of guessing."""
+    missing = []
+    if not subject or not str(subject).strip():
+        missing.append("作品名（対象の名前）")
+    body = (text or "").strip()
+    if not body:
+        missing.append("企画・作品の説明文（何をするゲームか、遊びの核、現状）")
+    elif len(body) < MIN_TEXT_CHARS:
+        missing.append(f"説明文が短い（{len(body)}字）。遊びの核と現状が分かる程度まで書くこと")
+    return {
+        "sufficient": not missing,
+        "missing": missing,
+        "has_genre": bool(genre and str(genre).strip()),
+        "text_chars": len(body),
+    }
+
+
+def _score(p, genre, text):
+    score = 0
+    if genre:
+        for g in p["genres"]:
+            if g in genre or genre in g:
+                score += 3
+                break
+    if text:
+        for kw in p["keywords"]:
+            if kw in text:
+                score += 1
+    return score
+
+
+def select_perspectives(genre=None, text=None, explicit=None, count=3):
+    """Pick 2-4 viewpoints. Explicit ids win (order kept, unknown
+    ids are an error). Otherwise score by genre affinity + keyword
+    hits and pick greedily with axis diversity: the best of each
+    axis first, then the best remaining, so one axis never fills
+    the whole panel. Deterministic: ties keep PERSPECTIVES order."""
+    if explicit:
+        picked = []
+        for pid in explicit:
+            pid = pid.strip()
+            if pid not in BY_ID:
+                raise ValueError(f"unknown perspective '{pid}' "
+                                 f"(known: {', '.join(BY_ID)})")
+            if pid not in picked:
+                picked.append(pid)
+        return picked
+    count = max(2, min(4, int(count or 3)))
+    scored = [(p, _score(p, genre, text)) for p in PERSPECTIVES]
+    ranked = sorted(scored, key=lambda ps: -ps[1])  # stable: ties keep table order
+    picked, used_axes = [], set()
+    for p, _s in ranked:
+        if len(picked) >= count:
+            break
+        if p["axis"] not in used_axes:
+            picked.append(p["id"])
+            used_axes.add(p["axis"])
+    for p, _s in ranked:
+        if len(picked) >= count:
+            break
+        if p["id"] not in picked:
+            picked.append(p["id"])
+    return picked
+
+
+def _perspective_block(p):
+    return "\n".join([
+        f"### {p['name']}（{AXIS_NAMES[p['axis']]}）",
+        f"何を見る人か: {p['watch']}",
+        "",
+        load_skill(p["id"]),
+    ])
+
+
+def build_prompt(subject, genre, text, selected):
+    """The full review prompt, composed deterministically and safe
+    to hand to an AI verbatim (fixed mode). Only the selected
+    perspectives' skills are embedded."""
+    people = [BY_ID[pid] for pid in selected]
+    lines = [
+        f"ゲームレビュー依頼（{FORMAT}）",
+        f"対象: 「{subject}」",
+        f"ジャンル: {genre or '（未指定）'}",
+        f"使う視点: {'／'.join(p['name'] for p in people)}",
+        "",
+        "■ 大前提（必ず守ること）",
+        f"・{DISCLAIMER}本人の見解・発言として引用しないこと",
+        "・資料ベースの評価である。実際に遊んだ感触（操作感・入力遅延）は判定しないと明記すること",
+        "・資料に無いことは憶測で埋めない。判定できない点は「判定不能（資料不足）」と書くこと",
+        "・学生が「何を指摘されていて、何を直せばいいか」一読で分かる平易な文章で書くこと",
+        "",
+        "■ 対象の資料",
+        (text or "").strip(),
+        "",
+        "■ 視点の物差し（選ばれた視点だけを同梱している）",
+    ]
+    for p in people:
+        lines += ["", _perspective_block(p)]
+    lines += [
+        "",
+        "■ 手順",
+        "1. 対象の資料を1回通読する",
+        "2. 各視点の「招式」から、その作品に当たるものを選び、指摘は視点ごとに最大3点。根拠（資料のどこか）を必ず付ける",
+        "3. 整理する: 複数視点が一致する指摘＝最優先の修正点、割れる指摘＝設計判断の分かれ目として提示する",
+        "4. 最後に「まず直す1つ」を1件だけ挙げる（次に手を動かせる具体さで）",
+        "",
+        "■ 出力の形（この見出しどおりに出すこと）",
+        f"# {subject} レジェンド視点レビュー",
+        f"※ {DISCLAIMER}",
+        "※ 資料ベースの評価です。実際に遊んだ感触は判定していません。",
+        "",
+        "## 資料の状態",
+        "（そろっている資料／不足している資料）",
+        "",
+        "## 視点ごとの指摘",
+        "### （人名）― （何を見る人か、の一言）",
+        "- 指摘（根拠つき）",
+        "",
+        "## みんなが同じことを言っている点（最優先）",
+        "## 意見が分かれた点（どちらを選ぶか）",
+        "## まず直す1つ",
+        "（具体的な作業として1件）",
+    ]
+    return "\n".join(lines)
+
+
+def build_review(subject=None, genre=None, text=None, explicit=None, count=3):
+    """The structured review package (uzu-game-review/1): the
+    materials verdict, the selected viewpoints (metadata only --
+    the full skill texts travel inside the prompt, not here), and,
+    when the materials suffice, the composed prompt."""
+    materials = assess_materials(subject, genre, text)
+    selected = select_perspectives(genre, text, explicit, count)
+    result = {
+        "format": FORMAT,
+        "subject": subject,
+        "genre": genre,
+        "disclaimer": DISCLAIMER,
+        "materials": materials,
+        "verdict": "ready" if materials["sufficient"] else "insufficient",
+        "perspectives": [
+            {"id": p["id"], "name": p["name"], "axis": p["axis"],
+             "axis_name": AXIS_NAMES[p["axis"]], "watch": p["watch"]}
+            for p in (BY_ID[pid] for pid in selected)
+        ],
+    }
+    if materials["sufficient"]:
+        result["prompt"] = build_prompt(subject, genre, text, selected)
+    else:
+        result["prompt"] = None
+        result["note"] = ("資料不足のため判定不能。批評の対象は「チェックできる材料がないこと」"
+                           "自体になる。不足分がそろえばレビューできる。")
+    return result
+
+
+def make_prompt_request(subject, genre, text, request_id, explicit=None, count=3):
+    """A fixed-mode uzu-prompt-request/1 (B-1327) whose prompt is
+    the composed review prompt, verbatim. Requires sufficient
+    materials. Validate with prompt_request.validate_request."""
+    review = build_review(subject, genre, text, explicit, count)
+    if review["verdict"] != "ready":
+        raise ValueError("materials are insufficient for a review request: "
+                         + "／".join(review["materials"]["missing"]))
+    return {
+        "format": "uzu-prompt-request/1",
+        "id": request_id,
+        "kind": "game-review",
+        "mode": "fixed",
+        "prompt": review["prompt"],
+        "expect": "text",
+        "context": {"subject": subject, "genre": genre,
+                    "perspectives": [p["id"] for p in review["perspectives"]],
+                    "generator": FORMAT},
+    }

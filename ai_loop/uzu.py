@@ -1788,6 +1788,82 @@ def idea_cmd(project, args):
         raise ToolError(str(e), command="idea")
 
 
+def review_cmd(project, args):
+    """Legend-perspective game review (B-2301, see
+    ai_loop/legend_review.py): select 2-4 of the 15 legend
+    creator viewpoints for a game plan or work and compose the
+    review prompt verbatim (fixed mode). The viewpoints are
+    imitation frameworks distilled from public materials, NOT the
+    creators' own views. Materials come from --subject/--genre/
+    --text or --source (a JSON file with subject/genre/text, or a
+    plain text file used as the text). Returns the structured
+    package (default), the prompt alone (--format prompt) or, with
+    --issue, also files the prompt as a fixed-mode prompt request
+    (B-1327) in the project given in the positional slot. Thin
+    materials return verdict "insufficient" (判定不能) with the
+    missing pieces named. Pure Python: no engine run."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import legend_review
+
+    try:
+        subject = opt(args, "subject") or None
+        genre = opt(args, "genre") or None
+        text = opt(args, "text") or None
+        source = opt(args, "source")
+        if source:
+            with open(source, encoding="utf-8") as f:
+                raw = f.read()
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                data = None
+            if isinstance(data, dict):
+                subject = subject or data.get("subject") or data.get("title")
+                genre = genre or data.get("genre")
+                text = text or data.get("text") or data.get("materials")
+            else:
+                text = text or raw
+        explicit = None
+        persp_raw = opt(args, "perspectives")
+        if persp_raw:
+            explicit = [s for s in persp_raw.split(",") if s.strip()]
+        count = int(opt(args, "count") or 3)
+        result = legend_review.build_review(subject=subject, genre=genre,
+                                            text=text, explicit=explicit,
+                                            count=count)
+        fmt = opt(args, "format") or "json"
+        if fmt == "prompt":
+            if result["verdict"] != "ready":
+                raise ToolError("materials are insufficient for a review "
+                                "prompt: " + "／".join(result["materials"]["missing"]),
+                                command="review")
+            payload = {"ok": True, "command": "review", "format": legend_review.FORMAT,
+                       "subject": subject, "prompt": result["prompt"]}
+        elif fmt == "json":
+            payload = {"ok": True, "command": "review", **result}
+        else:
+            raise ToolError(f"unknown --format '{fmt}' (json|prompt)",
+                            command="review")
+        if "--issue" in args:
+            import prompt_request
+            request_id = opt(args, "request-id") or "review-manual"
+            request = legend_review.make_prompt_request(
+                subject, genre, text, request_id, explicit, count)
+            prompt_request.PromptStore(project).issue(request)
+            payload["issued_request"] = request_id
+        out_path = opt(args, "out")
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as f:
+                if fmt == "prompt":
+                    f.write(payload["prompt"])
+                else:
+                    json.dump(payload, f, ensure_ascii=False, indent=2)
+        return payload
+    except (ValueError, OSError) as e:
+        raise ToolError(str(e), command="review")
+
+
 def pixel_check_cmd(project, args):
     """Pixel-art uniformity check (B-1212, see
     ai_loop/pixel_check.py). The spec JSON comes from the
@@ -3624,15 +3700,15 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review") or not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
-    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea") and not os.path.exists(os.path.join(project, "project.godot")):
+    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd, "share-encode": share_encode_cmd, "share-decode": share_decode_cmd, "idea": idea_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd, "share-encode": share_encode_cmd, "share-decode": share_decode_cmd, "idea": idea_cmd, "review": review_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))
