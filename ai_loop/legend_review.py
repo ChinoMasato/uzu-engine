@@ -1,10 +1,13 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 27 legend
-game creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
+Reviews a game plan or work through the viewpoints of 34 legend
+creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
 Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell,
-Druckmann, Lake, Levine, Barone, McMillen, Pope). Each viewpoint is an imitation framework distilled from
+Druckmann, Lake, Levine, Barone, McMillen, Pope, plus the game
+composers Uematsu, Shimomura, Sugiyama and Mitsuda, and three
+lenses from outside games: Miyazaki Hayao (anime), Toriyama
+(manga) and Csikszentmihalyi (psychology)). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -15,18 +18,18 @@ the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
 keyword hits, spread across the four axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 27 skills are never all read at once), and composes
+economy: the 34 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 27 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 34 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 27 names,
+sets must match; tests/test_legend_review.py pins the 34 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -161,6 +164,34 @@ PERSPECTIVES = [
      "watch": "地味な作業の中の「照合と判定の核」を見つけ、核をぼやかすものを切れているか",
      "genres": ["パズル", "アドベンチャー", "推理"],
      "keywords": ["推理", "照合", "判定", "観察", "書類", "論理", "演繹", "核"]},
+    {"id": "uematsu", "name": "植松伸夫", "axis": "people",
+     "watch": "メロディを先に立て、場面の感情と何十時間の繰り返しに耐えるか",
+     "genres": ["RPG"],
+     "keywords": ["音楽", "BGM", "メロディ", "旋律", "ループ", "テーマ曲", "感情"]},
+    {"id": "shimomura", "name": "下村陽子", "axis": "people",
+     "watch": "一枚の絵と一言の情景から口ずさめる旋律を聴き取り、世界ごとに歌い分け、同じ主題を変奏で育てているか",
+     "genres": ["RPG", "アクション"],
+     "keywords": ["音楽", "BGM", "旋律", "音色", "変奏", "主題", "世界観"]},
+    {"id": "sugiyama", "name": "すぎやまこういち", "axis": "people",
+     "watch": "何百回聴かれても飽きない旋律になっているか。作品の中心になる一曲で全体を束ねられているか",
+     "genres": ["RPG"],
+     "keywords": ["音楽", "BGM", "旋律", "ファンファーレ", "序曲", "オーケストラ", "繰り返し"]},
+    {"id": "mitsuda", "name": "光田康典", "axis": "people",
+     "watch": "その世界の文化と空気を音で描けているか。全曲にテーマと理由があるか",
+     "genres": ["RPG"],
+     "keywords": ["音楽", "BGM", "民族音楽", "世界観", "文化", "テーマ", "旋律"]},
+    {"id": "miyazaki-hayao", "name": "宮崎駿", "axis": "story",
+     "watch": "「間（ま）」を削らず、説明の前に仕草と生活の動きで見せられているか",
+     "genres": ["アドベンチャー", "アクション"],
+     "keywords": ["間", "動き", "仕草", "日常", "生活", "説明しない", "演出"]},
+    {"id": "toriyama-akira", "name": "鳥山明", "axis": "design",
+     "watch": "初見で一目で掴める形に翻訳できているか。何百回描いても（作っても）破綻しない造形か",
+     "genres": [],
+     "keywords": ["読みやすさ", "画面", "UI", "見た目", "描き分け", "造形", "情報"]},
+    {"id": "csikszentmihalyi", "name": "チクセントミハイ", "axis": "design",
+     "watch": "プレイヤーが知覚する挑戦と技能が高く釣り合う領域（フロー）に置けているか。退屈と不安のどちらにも落ちていないか",
+     "genres": [],
+     "keywords": ["フロー", "没入", "難易度", "退屈", "不安", "挑戦", "集中"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
