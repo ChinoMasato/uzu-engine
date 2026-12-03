@@ -35,7 +35,8 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(report["verdict"], "pass")
         for rel in ["project.godot", "main.tscn", "platformer_level.json",
                     "platformer_kit/player.gd", "platformer_kit/collectible.gd",
-                    "platformer_kit/platformer_game.gd", "platformer_kit/playtest.gd"]:
+                    "platformer_kit/platformer_game.gd", "platformer_kit/playtest.gd",
+                    "platformer_kit/pickup_effect.gd"]:
             self.assertTrue((self.project / rel).is_file(), rel)
         # The gate ran as part of scaffold, not as a separate favour.
         self.assertEqual(report["reach_check"]["verdict"], "pass")
@@ -245,6 +246,75 @@ class PlaytestVisualTest(unittest.TestCase):
             if p["y"] < start["y"] and p["y"] > start["y"] - 200.0:
                 self.assertFalse(cx + 14.0 > p["x"] and cx - 14.0 < p["x"] + p["w"],
                                  f"platform {j} hangs over the start spot")
+
+
+class LookJuiceTest(unittest.TestCase):
+    """B-2405: the kit carries a named look and pickup feedback by
+    default. The quality evaluation scored the kit game weakest on
+    looks / feedback (4/10) while the hand-written entry won that one
+    item with a faced player, glowing swaying lights and a pickup
+    effect; B-2404 had only raised the floor (gradient background,
+    HUD, clear overlay). The look numbers live in exactly one place
+    per layer -- platformer_kit.LOOK / LOOK_ANIM, the preset JSON and
+    the GDScript defaults -- and these tests pin their agreement."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name) / "proj"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_look_agrees_across_preset_python_and_spec(self):
+        preset = json.loads((LOOP / "presets" / "game" / "platformer2d.json").read_text(encoding="utf-8"))
+        self.assertEqual(preset["look_name"], platformer_kit.LOOK["name"])
+        for key, value in platformer_kit.LOOK.items():
+            if key == "name":
+                continue
+            self.assertEqual(preset[f"look_{key}"], value, key)
+        for key, value in platformer_kit.LOOK_ANIM.items():
+            self.assertEqual(preset[key], value, key)
+        spec = platformer_kit.default_level_spec()
+        self.assertEqual(spec["look"], platformer_kit.LOOK)
+
+    def test_game_source_paints_the_look_and_fires_feedback(self):
+        game = (LOOP / "kits" / "platformer2d" / "platformer_game.gd").read_text(encoding="utf-8")
+        for key, value in platformer_kit.LOOK.items():
+            if key == "name":
+                continue
+            self.assertIn(f'"{key}": "{value}"', game, key)
+        self.assertIn("pickup_effect.gd", game)  # effect part is preloaded
+        self.assertIn("_make_player_visual", game)  # faced player, not a bare rect
+        self.assertIn("_spawn_pickup_effect", game)
+        self.assertIn('"platform_top"', game)  # lit platform edge is painted
+
+    def test_collectible_and_effect_numbers_agree_with_the_preset(self):
+        import re
+        collectible = (LOOP / "kits" / "platformer2d" / "collectible.gd").read_text(encoding="utf-8")
+        for const, key in [("PULSE_SCALE", "collectible_pulse_scale"),
+                           ("PULSE_PERIOD", "collectible_pulse_period"),
+                           ("SWAY_PX", "collectible_sway_px")]:
+            m = re.search(rf"const {const} := ([\d.]+)", collectible)
+            self.assertIsNotNone(m, const)
+            self.assertEqual(float(m.group(1)), platformer_kit.LOOK_ANIM[key], key)
+        effect = (LOOP / "kits" / "platformer2d" / "pickup_effect.gd").read_text(encoding="utf-8")
+        m = re.search(r"const DURATION := ([\d.]+)", effect)
+        self.assertIsNotNone(m)
+        self.assertEqual(float(m.group(1)), platformer_kit.LOOK_ANIM["pickup_effect_seconds"])
+        # The pulse moves the drawing only: the collision circle the
+        # gate and the playtest rely on keeps its radius and centre.
+        self.assertIn("circle.radius = 14.0", collectible)
+
+    def test_scaffold_writes_the_effect_part_and_the_look_spec(self):
+        report = platformer_kit.scaffold(str(self.project))
+        self.assertTrue(report["ok"], report)
+        self.assertTrue((self.project / "platformer_kit" / "pickup_effect.gd").is_file())
+        spec = json.loads((self.project / "platformer_level.json").read_text(encoding="utf-8"))
+        self.assertEqual(spec["look"], platformer_kit.LOOK)
+        # The three-stage gate still passes with the look in place.
+        self.assertEqual(report["reach_check"]["verdict"], "pass")
+        if platformer_kit.find_engine_binary():
+            self.assertEqual(report["playtest"]["status"], "pass", report["playtest"])
 
 
 class CatalogDiscoveryTest(unittest.TestCase):
