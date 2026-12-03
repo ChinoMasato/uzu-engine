@@ -176,7 +176,7 @@ or through ai_loop\\windows\\uzu.bat.
                   of the band), centred TC/HK faces fail (0.65..0.67). The face of a TTC is
                   chosen with the face flag; list-faces prints the face names. Needs
                   fontTools. Exit 0 = pass, 1 = fail, 2 = usage/input error
-  uzu.py catalog  <word> [<word> ...] [--limit N] [--caps a,b] [--profile caps.json]
+  uzu.py catalog  <word> [<word> ...] [--limit N] [--caps a,b] [--profile caps.json] [--compact] [--full]
                   search the feature catalog (B-403): every command, MCP tool,
                   preset, tool script and UZU class, generated from their definitions by ai_loop/make_catalog.py
                   into ai_loop/catalog.json; use it to discover what exists before reading the docs.
@@ -3696,6 +3696,11 @@ PROJECTLESS_TOOLS = ("idea", "review")
 # in the project slot is a usage error instead of a directory name.
 PROJECT_SLOT_TOOLS = ("platformer-kit", "reach-check")
 
+# Tools main() hands over to a module of their own before the
+# project-slot logic below. A leading -h/--help for one of these is
+# answered by main() itself with that tool's usage block (B-2501).
+DELEGATED_TOOLS = ("prompt-request", "dialogue", "feel-report", "replay-compare", "audio-check", "ui-quality", "font-locale-check", "catalog", "caps", "texture-route", "building", "rock", "selftest", "picture", "publish", "map")
+
 TOOL_USAGE = {
     "idea": """usage: uzu.py idea [<project>] [--seed N] [--base X] [--theme Y] [--twist Z]
              [--title T] [--pattern N] [--format json|brief|worksheet]
@@ -3722,6 +3727,68 @@ TOOL_USAGE = {
 }
 
 
+# ------------------------------------------------------------- usage text
+#
+# The module docstring stays the single source of the full usage text
+# (make_catalog.py reads it too), but printing all of it for every
+# --help cost 22,175 characters a call: in the 2026-12-03
+# AI-optimisation experiment about 60% of everything the AI layer
+# printed was that one repeated block (B-2501). Help is therefore
+# carved per command out of the docstring, and the top level prints
+# only a short index of command names.
+
+def _command_usage_blocks():
+    """{tool: usage block} carved out of this module's docstring."""
+    blocks, current = {}, None
+    for line in (__doc__ or "").splitlines():
+        m = re.match(r"^\s+uzu\.py\s+(\S+)\s*(.*)$", line)
+        if m:
+            current = m.group(1)
+            blocks.setdefault(current, []).append(line.strip())
+        elif current and line[:1].isspace() and line.strip():
+            blocks[current].append(line.strip())
+        elif line.strip():
+            current = None
+    return {tool: "\n".join(lines) for tool, lines in blocks.items()}
+
+
+_USAGE_BLOCKS = None
+
+
+def _usage_blocks():
+    global _USAGE_BLOCKS
+    if _USAGE_BLOCKS is None:
+        _USAGE_BLOCKS = _command_usage_blocks()
+    return _USAGE_BLOCKS
+
+
+def usage_for(tool):
+    """One command's usage text, or None when nothing is recorded."""
+    if tool in TOOL_USAGE:
+        return TOOL_USAGE[tool]
+    return _usage_blocks().get(tool)
+
+
+def print_usage(tool, stream=None):
+    """Print one command's usage; fall back to the short index."""
+    text = usage_for(tool)
+    if text is None:
+        text = f"usage: uzu.py {tool} [<project>] [options]\n  (no per-command usage recorded; see the command index below)\n\n" + short_usage()
+    print(text, file=stream) if stream else print(text)
+
+
+def short_usage():
+    """The top-level help: a header plus command names only (B-2501)."""
+    names = list(_usage_blocks()) + [t for t in TOOL_USAGE if t not in _usage_blocks()]
+    return "\n".join([
+        "U.ZU Game Engine agent tools: one cross-platform entry (BACKLOG B-801).",
+        "usage: uzu.py <command> [<project>] [options]",
+        "commands: " + ", ".join(names),
+        'Run "uzu.py <command> --help" for one command\'s usage only.',
+        'Every command prints one JSON line {"ok": bool, ...}; exit 0 on success.',
+    ])
+
+
 def main(argv):
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -3729,9 +3796,15 @@ def main(argv):
         except (AttributeError, ValueError):
             pass
     if not argv or argv[0] in ("-h", "--help", "help"):
-        print(__doc__)
+        print(short_usage())
         return 0 if argv else 2
     tool, rest = argv[0], argv[1:]
+    if tool in DELEGATED_TOOLS and rest and rest[0] in ("-h", "--help"):
+        # Answered here with the tool's own usage block; the module
+        # would otherwise receive "--help" as data (catalog used to
+        # search for the word "--help").
+        print_usage(tool)
+        return 0
     if tool == "prompt-request":
         import prompt_request
 
@@ -3799,7 +3872,7 @@ def main(argv):
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
     if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check"):
-        print(__doc__, file=sys.stderr)
+        print(short_usage(), file=sys.stderr)
         return 2
     if tool in PROJECTLESS_TOOLS:
         if any(a in ("-h", "--help") for a in rest) or (rest and rest[0] == "help"):
@@ -3823,13 +3896,15 @@ def main(argv):
             print(json.dumps({"ok": False, "error": f"{tool} needs a project directory before any options\n{TOOL_USAGE[tool]}"}, ensure_ascii=False))
             return 2
     elif not rest:
-        print(__doc__, file=sys.stderr)
+        print_usage(tool, stream=sys.stderr)
         return 2
     elif rest[0] in ("-h", "--help", "help"):
         # B-2403 audit: every other project-first command used to park
         # an option in the project slot and answer a bogus "not a
         # project" error. Print the usage instead of running anything.
-        print(__doc__)
+        # B-2501: that usage is this command's block only, not the
+        # whole module docstring.
+        print_usage(tool)
         return 0
     project = os.path.abspath(rest[0])
     if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check") and not os.path.exists(os.path.join(project, "project.godot")):

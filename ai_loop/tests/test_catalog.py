@@ -65,6 +65,15 @@ class CatalogSearchCliTest(unittest.TestCase):
         )
         return process.returncode, json.loads(process.stdout)
 
+    @staticmethod
+    def all_names(result):
+        """(kind, name) of every match, including grouped-away forms."""
+        pairs = []
+        for m in result["matches"]:
+            pairs.append((m["kind"], m["name"]))
+            pairs += [(a["kind"], a["name"]) for a in m.get("also", [])]
+        return pairs
+
     def test_real_features_are_found(self):
         rc, result = self.run_catalog("juice")
         self.assertEqual(rc, 0)
@@ -73,13 +82,13 @@ class CatalogSearchCliTest(unittest.TestCase):
 
         rc, result = self.run_catalog("sfx")
         self.assertEqual(rc, 0)
-        names = [(m["kind"], m["name"]) for m in result["matches"]]
+        names = self.all_names(result)
         self.assertIn(("command", "sfx"), names)
         self.assertIn(("mcp", "sfx_make"), names)
 
         rc, result = self.run_catalog("catalog")
         self.assertEqual(rc, 0)
-        names = [(m["kind"], m["name"]) for m in result["matches"]]
+        names = self.all_names(result)
         self.assertIn(("cli", "catalog"), names)
         self.assertIn(("mcp", "catalog_search"), names)
 
@@ -93,9 +102,18 @@ class CatalogSearchCliTest(unittest.TestCase):
     def test_multiword_search_is_and(self):
         rc, result = self.run_catalog("water", "surface")
         self.assertEqual(rc, 0)
-        self.assertTrue(any(m["name"] == "look_water" for m in result["matches"]))
+        self.assertIn(("mcp", "look_water"), self.all_names(result))
+        # The AND search itself stays strict (function level) ...
+        entries = catalog.load_catalog()["entries"]
+        self.assertEqual(catalog.search(entries, "water no-such-feature-zzz"), [])
+        # ... but the CLI no longer answers a bare 0 for a multi-word
+        # miss: it falls back to flagged partial matches (B-2501), so
+        # "no such tool" is never a silent misread.
         rc, result = self.run_catalog("water", "no-such-feature-zzz")
-        self.assertEqual(result["count"], 0)
+        self.assertEqual(rc, 0)
+        self.assertIn("fallback", result)
+        self.assertEqual(result["fallback"]["matched_words"], ["water"])
+        self.assertTrue(result["count"] > 0)
 
 
 if __name__ == "__main__":
