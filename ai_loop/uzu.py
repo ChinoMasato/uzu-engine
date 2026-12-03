@@ -201,6 +201,19 @@ or through ai_loop\\windows\\uzu.bat.
                   texture set (albedo / normal / ORM); prints triangle counts and the bake miss rate
   uzu.py publish  <build | project> [options]     through the bridge API (B-505)
   uzu.py selftest [engine | selfplay | tools | all | bake]   (all = engine, selfplay, tools; bake runs the editor)
+  uzu.py idea     [<project>] [--seed N] [--base X] [--theme Y] [--twist Z] [--title T] [--pattern N]
+                  [--format json|brief|worksheet] [--issue [--request-id ID]] [--out PATH]   game idea
+                  generation with the alphaPop conversion (B-2201, see ai_loop/game_idea.py): draw a
+                  base x theme x twist combination (deterministic for --seed) and convert it through
+                  the A/B questions, the irreplaceable point and the 5-layer fun check. The project
+                  slot is optional (options may come first); it is only used by --issue.
+  uzu.py review   [<project>] --subject TITLE [--genre G] [--text TEXT | --source FILE]
+                  [--perspectives id,id,...] [--count N] [--format json|prompt]
+                  [--issue [--request-id ID]] [--out PATH]   legend-perspective game review (B-2301,
+                  see ai_loop/legend_review.py): select 2-4 viewpoints for a game plan or work and
+                  compose the review prompt verbatim. Thin materials return verdict "insufficient"
+                  with the missing pieces named. The project slot is optional (options may come
+                  first); it is only used by --issue.
 
 engine commands: run, check, validate, shot, import, export, templates, uids [--fix] (B-205),
 map-estimate (B-903: an outside model, then map-import), vfx [--name explosion|laser | --recipe JSON]
@@ -3623,6 +3636,29 @@ def selftest(which):
 
 # ---------------------------------------------------------------- main
 
+# Commands whose positional project slot is optional: every input
+# arrives as an option, and the slot is only consumed by --issue
+# (filing a prompt request into that project). For these, an
+# options-first call must not let the first option land in the
+# project slot (that used to swallow --subject/--seed and report a
+# bogus "materials insufficient" verdict), and --help must print
+# usage instead of running on empty input.
+PROJECTLESS_TOOLS = ("idea", "review")
+
+TOOL_USAGE = {
+    "idea": """usage: uzu.py idea [<project>] [--seed N] [--base X] [--theme Y] [--twist Z]
+             [--title T] [--pattern N] [--format json|brief|worksheet]
+             [--issue [--request-id ID]] [--out PATH]
+  Game idea generation with the alphaPop conversion (B-2201). The
+  project slot is optional and only used by --issue.""",
+    "review": """usage: uzu.py review [<project>] --subject TITLE [--genre G]
+               [--text TEXT | --source FILE] [--perspectives id,id,...]
+               [--count N] [--format json|prompt]
+               [--issue [--request-id ID]] [--out PATH]
+  Legend-perspective game review (B-2301). The project slot is
+  optional and only used by --issue.""",
+}
+
 
 def main(argv):
     for stream in (sys.stdout, sys.stderr):
@@ -3700,7 +3736,21 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review") or not rest:
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if tool in PROJECTLESS_TOOLS:
+        if any(a in ("-h", "--help") for a in rest) or (rest and rest[0] == "help"):
+            print(TOOL_USAGE[tool])
+            return 0
+        if not rest or rest[0].startswith("-"):
+            # Options-first (or bare) call: no project slot was
+            # given, so fill it with the current directory and let
+            # the options reach the command untouched. The slot is
+            # only consumed by --issue, which validates it as a
+            # project and errors properly when it is not one.
+            rest = [os.getcwd()] + list(rest)
+    elif not rest:
         print(__doc__, file=sys.stderr)
         return 2
     project = os.path.abspath(rest[0])
