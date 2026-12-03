@@ -167,7 +167,7 @@
    "source": "ai_loop/uzu.py",
    "required_capabilities": [],
    "fallback": null,
-   "usage": "uzu.py catalog <word> [<word> ...] [--limit N] [--caps a,b] [--profile caps.json]"
+   "usage": "uzu.py catalog <word> [<word> ...] [--limit N] [--caps a,b] [--profile caps.json] [--compact] [--full]"
   },
   {
    "name": "check-view",
