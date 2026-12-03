@@ -1,7 +1,7 @@
 """Unit tests for the legend-perspective review (B-2301).
 
-The contract: all 38 viewpoints are bundled with loadable skill
-data and cover the hub's four axes, auto-selection is
+The contract: all 45 viewpoints are bundled with loadable skill
+data and cover the hub's five axes, auto-selection is
 deterministic, axis-diverse and clamped to 2-4, explicit selection
 is honoured and validated, thin materials come back as
 "insufficient" (判定不能) with the missing pieces named instead of
@@ -27,12 +27,12 @@ TEXT = ("横スクロールのアクションゲーム。猫が影を踏んで�
 
 
 class LegendReviewTest(unittest.TestCase):
-    def test_thirtyeight_perspectives_cover_four_axes(self):
-        self.assertEqual(len(legend_review.PERSPECTIVES), 38)
+    def test_fortyfive_perspectives_cover_five_axes(self):
+        self.assertEqual(len(legend_review.PERSPECTIVES), 45)
         axes = {p["axis"] for p in legend_review.PERSPECTIVES}
         self.assertEqual(axes, set(legend_review.AXES))
         ids = [p["id"] for p in legend_review.PERSPECTIVES]
-        self.assertEqual(len(set(ids)), 38)
+        self.assertEqual(len(set(ids)), 45)
         for pid in ids:
             self.assertIn("思考オペレーティングシステム",
                           legend_review.load_skill(pid))

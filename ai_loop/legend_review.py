@@ -1,15 +1,18 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 38 legend
+Reviews a game plan or work through the viewpoints of 45 legend
 creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
 Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell,
 Druckmann, Lake, Levine, Barone, McMillen, Pope, plus the game
 composers Uematsu, Shimomura, Sugiyama and Mitsuda, three
 lenses from outside games: Miyazaki Hayao (anime), Toriyama
-(manga) and Csikszentmihalyi (psychology), and four lenses on
+(manga) and Csikszentmihalyi (psychology), four lenses on
 documents and presentations themselves: Reynolds, Duarte,
-Tufte and Feynman). Each viewpoint is an imitation framework distilled from
+Tufte and Feynman, and seven more lenses: Meier (game design),
+Norman (usability), Carmack (engine technology), Karpathy
+(AI development), Catmull (creative organisation), Munger
+(judgement) and Graham (product making)). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -18,20 +21,20 @@ output this module builds.
 Following the engine's two-way principle (BRIEFING, 2026-11-24),
 the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
-keyword hits, spread across the four axes so the selection does
+keyword hits, spread across the five axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 38 skills are never all read at once), and composes
+economy: the 45 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 38 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 45 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 38 names,
+sets must match; tests/test_legend_review.py pins the 45 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -45,12 +48,13 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legend_data
 DISCLAIMER = ("この視点は本人の見解ではなく、公開資料から読み取った"
               "「考え方のクセ」を物差しにしたチェックです。")
 
-AXES = ["design", "story", "people", "craft"]
+AXES = ["design", "story", "people", "craft", "judgment"]
 AXIS_NAMES = {
     "design": "遊びの設計を見る",
     "story": "物語と感情を見る",
     "people": "人と世界を作る",
     "craft": "作り方と続け方を見る",
+    "judgment": "技術と判断を見る",
 }
 
 # id -> (name, axis, what they watch, genre affinities, keywords)
@@ -210,6 +214,34 @@ PERSPECTIVES = [
      "watch": "名前ではなく、物が実際にどう振る舞うかで、理解したかどうかを見る",
      "genres": [],
      "keywords": ["説明", "授業", "教える", "理解", "資料", "講義", "定義"]},
+    {"id": "meier", "name": "シド・マイヤー", "axis": "design",
+     "watch": "興味深い選択の連続になっているか。プレイヤーの心理（公平感・勝者パラドックス）に確率と報酬を合わせられているか",
+     "genres": ["シミュレーション", "戦略"],
+     "keywords": ["選択", "決断", "心理", "シミュレーション", "戦略", "興味深い選択", "文明"]},
+    {"id": "norman", "name": "ドン・ノーマン", "axis": "design",
+     "watch": "最初の一手がシグニファイアで伝わるか。使いにくさを人のせいでなく設計のせいにできているか。複雑さを混乱にしていないか",
+     "genres": [],
+     "keywords": ["UI", "使いやすさ", "アフォーダンス", "シグニファイア", "フィードバック", "概念モデル", "ユーザビリティ", "操作"]},
+    {"id": "carmack", "name": "ジョン・カーマック", "axis": "judgment",
+     "watch": "測ってから決めているか。最上位の物差しはユーザー価値で、速さは制約内での手段になっているか",
+     "genres": [],
+     "keywords": ["エンジン", "性能", "フレームレート", "最適化", "測定", "技術", "レンダリング", "レイテンシ"]},
+    {"id": "karpathy", "name": "アンドレイ・カーパシー", "axis": "judgment",
+     "watch": "AIに生成させる側でなく検証と理解の側に立っているか。データと評価の設計が先にあるか",
+     "genres": [],
+     "keywords": ["AI", "機械学習", "データ", "評価", "エージェント", "学習", "検証", "プロンプト"]},
+    {"id": "catmull", "name": "エド・キャットマル", "axis": "judgment",
+     "watch": "率直な批評の場（決定権を持たない助言）を作れているか。信頼するのはプロセスでなく人になっているか",
+     "genres": [],
+     "keywords": ["チーム", "組織", "批評", "フィードバック", "失敗", "信頼", "ダメ出し", "マネジメント"]},
+    {"id": "munger", "name": "チャーリー・マンガー", "axis": "judgment",
+     "watch": "複数のメンタルモデルを格子に掛け、逆から考え、インセンティブで見ているか。能力の輪の外に出ていないか（投資推奨には使わない）",
+     "genres": [],
+     "keywords": ["判断", "意思決定", "インセンティブ", "メンタルモデル", "逆から", "能力の輪", "バイアス"]},
+    {"id": "graham", "name": "ポール・グレアム", "axis": "judgment",
+     "watch": "スケールしないことを先にやり、少数の人に深く愛される形になっているか。味を原則として言語化できているか",
+     "genres": [],
+     "keywords": ["作る", "味", "プロダクト", "ユーザー", "スケールしない", "アイデア", "企画", "文章"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
