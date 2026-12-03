@@ -262,6 +262,26 @@ TOOLS = {
         },
         [],
     ),
+    "platformer_kit": (
+        "platformer-kit",
+        "",
+        "2D platformer skeleton kit (uzu-platformer-kit/1, B-2401): scaffold copies the reusable kit parts (a player character body with left/right movement and jump, collectible items with a pickup event and counter, and a clear judge -- collect every item to clear, with clear time and retry) from ai_loop/kits/platformer2d/ into the project, writes a starter main.tscn and a level spec (platformer_level.json, uzu-platformer-level/1), and automatically runs verify: part presence plus the B-2402 reachability gate over the level. action=verify re-runs the gate on an existing kit project; action=selftest scaffolds into a temp project and proves the gate also catches a broken level. Physics numbers are published as data in ai_loop/presets/game/platformer2d.json.",
+        {
+            "action": _str("scaffold (default) | verify | selftest"),
+            "out": _str("Also write the report JSON to this path"),
+        },
+        [],
+    ),
+    "reach_check": (
+        "reach-check",
+        "",
+        "Reachability gate for a 2D platformer level (uzu-reach-check/1, B-2402), standard library only: from the player physics (move speed, jump velocity, gravity) compute the jump envelope (maximum jump height and horizontal range at any rise), then judge by breadth-first search over the jump graph whether every platform and every collectible of a level spec (uzu-platformer-level/1) is reachable from the start platform. A step or gap beyond the envelope fails the gate with the unreachable platform / collectible indices named. The project slot is a project directory holding platformer_level.json, or a spec file; spec overrides the path.",
+        {
+            "spec": _str("Path to the level spec JSON (default: <project>/platformer_level.json, or the project slot itself when it is a file)"),
+            "out": _str("Also write the report JSON to this path"),
+        },
+        [],
+    ),
     "pixel_check": (
         "pixel-check",
         "",
