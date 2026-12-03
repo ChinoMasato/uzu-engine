@@ -241,3 +241,14 @@ VM はソフトウェアレンダリングのみのため撮影は Compatibility
   上流 `Camera3D::set_fov` が NaN を受理して投影を毒化させる
   問題は UZU 側ガードでは塞ぎきれない一般経路（他の set_fov
   呼び出し元からも到達し得る）として、エンジン調査項目に残す。
+
+## 9. ai-native への統合（2026-12-03、リード）
+
+- 統合方式: 通常マージ（競合なし）。base は c4eccc9125f で、ai-native 側の追加は quality1 記録コミット 31075b3dc4c のみ、ショーケース側と重なるファイルは無かった。マージコミット **56238902156**（"Merge agent/showcase-muse: LUMEN FEST showcase sample + UZUJuice spring NaN guard"）。作業は専用 worktree `godot-merge` で実施し、メインツリーの未コミット変更には触れていない。なお統合後の ai-native には B-2201 が続けて統合され、本記録コミット時点の HEAD は 73d619192b9 系（本統合はその祖先として含まれる）。
+- ビルド: 統合ツリーでエディタ（target=editor, tests=yes）をビルド成功（scons exit=0、バイナリ版数 4.8.rc.custom_build.73d619192）。途中でランタイム再起動によりビルドセッションが2回中断されたが、いずれも増分オブジェクトから再開して完走した。
+- 検証（統合ツリーのバイナリで実施）:
+  - 単体テスト `[UZUJuice]`: 18件全合格（アサーション 1034件全 pass）。
+  - フルスイート: 1610件中 1608 合格。失敗2件は `[UDPServer]` の2ケース（29アサーション）で、修正前バイナリでも同一失敗が実測済みの既存環境問題（VM の UDP ループバック）。本変更による新規失敗なし。
+  - showcase verify_playthrough: **passed=true**（2ランとも全15チェックポイント順序どおり通過、juice_events 完全一致、開始ハッシュ決定的、SCRIPT ERROR 0）。
+  - hikari verify_playthrough JP: **passed=true**（2ランとも全 pass、初回で通過しランタンフレークの再実行は不要だった、SCRIPT ERROR 0）。エンジン変更（UZUJuice バネのガード）による既存サンプルへの回帰なし。
+- push・書き出し・itch 差し替えは本統合の範囲外（未実施）。
