@@ -93,17 +93,21 @@ class CatalogDietTest(unittest.TestCase):
     def test_forms_of_one_feature_collapse(self):
         rc, result, chars = self.run_catalog("platformer", "collect")
         self.assertEqual(rc, 0)
-        self.assertEqual(result["entries_matched"], 6)
-        self.assertEqual(result["count"], 3)
+        # B-2406: the 3D kit family (platformer-kit-3d, reach-check-3d,
+        # platformer3d) legitimately matches the same words, so the
+        # raw matches grew 6 -> 11 and the groups 3 -> 6; the diet
+        # property being pinned is the collapse itself.
+        self.assertEqual(result["entries_matched"], 11)
+        self.assertEqual(result["count"], 6)
         kit = next(m for m in result["matches"] if m["name"] == "platformer-kit")
         self.assertEqual(set(kit["forms"]), {"cli", "mcp", "script"})
         self.assertEqual({a["name"] for a in kit["also"]}, {"platformer_kit"})
-        self.assertLess(chars, 3000)  # was 4,469 before B-2501
+        self.assertLess(chars, 6000)  # was 4,469 before B-2501; the 2D family alone was under 3,000 before B-2406
 
     def test_full_flag_returns_raw_entries(self):
         rc, result, _ = self.run_catalog("platformer", "collect", "--full")
         self.assertEqual(rc, 0)
-        self.assertEqual(result["count"], 6)
+        self.assertEqual(result["count"], 11)  # 6 before B-2406 added the 3D kit family
         self.assertNotIn("entries_matched", result)
         self.assertTrue(all("forms" not in m for m in result["matches"]))
 
@@ -114,7 +118,7 @@ class CatalogDietTest(unittest.TestCase):
             self.assertLessEqual(set(m), {"name", "kind", "description", "forms"})
             self.assertLessEqual(len(m["description"]), 123)
             self.assertNotIn("\n", m["description"])
-        self.assertLess(chars, 1000)
+        self.assertLess(chars, 1400)  # was under 1,000 before B-2406 added the 3D kit family
 
     def test_multiword_miss_falls_back_with_a_flag(self):
         rc, result, _ = self.run_catalog("parse", "script", "check")
