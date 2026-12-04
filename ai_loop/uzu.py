@@ -205,7 +205,8 @@ or through ai_loop\\windows\\uzu.bat.
                   [--format json|brief|worksheet] [--issue [--request-id ID]] [--out PATH]   game idea
                   generation with the alphaPop conversion (B-2201, see ai_loop/game_idea.py): draw a
                   base x theme x twist combination (deterministic for --seed) and convert it through
-                  the A/B questions, the irreplaceable point and the 5-layer fun check. The project
+                  the A/B questions, the irreplaceable point and the 5-layer fun check. Every format
+                  also carries a legend perspective brief for the combination (B-2304). The project
                   slot is optional (options may come first); it is only used by --issue.
   uzu.py review   [<project>] --subject TITLE [--genre G] [--text TEXT | --source FILE]
                   [--perspectives id,id,...] [--count N] [--format json|prompt]
@@ -214,7 +215,7 @@ or through ai_loop\\windows\\uzu.bat.
                   compose the review prompt verbatim. Thin materials return verdict "insufficient"
                   with the missing pieces named. The project slot is optional (options may come
                   first); it is only used by --issue.
-  uzu.py platformer-kit <project> [scaffold|verify|selftest] [--out PATH]
+  uzu.py platformer-kit <project> [scaffold|verify|selftest] [--out PATH] [--no-review]
                   2D platformer skeleton kit (B-2401, see ai_loop/platformer_kit.py): scaffold
                   copies the kit parts (player character body with movement and jump,
                   collectible items with pickup counting, clear judge) into the project and
@@ -222,19 +223,22 @@ or through ai_loop\\windows\\uzu.bat.
                   run that fails on script parse errors (B-2403). The kit also carries a
                   named look and pickup feedback by default (B-2405): palette, glowing
                   pulsing collectibles and a code-drawn pickup burst from the preset.
+                  Verify reports carry a machine legend review (B-2302; --no-review off).
   uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
                   reachability gate (B-2402, see ai_loop/reach_check.py): from the player
                   physics, compute the jump envelope and judge whether every platform and
                   collectible of a uzu-platformer-level/1 spec is reachable.
-  uzu.py platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH]
+  uzu.py platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH] [--no-review]
                   3D platformer skeleton kit (B-2406, see ai_loop/platformer_kit3d.py):
                   scaffold copies the kit parts (3D player character body with movement
                   and jump, smooth follow camera, glowing collectible items, clear
                   judge, title screen) into the project and auto-runs verify: the
                   B-2407 3D reachability gate, a headless engine run, the real-play
-                  verification and the B-2408 UI layout check. The UZULook
+                  verification and the B-2408 UI layout check (+ the B-2303 UI
+                  text-size floor). The UZULook
                   golden-hour look is applied by default through a guarded ClassDB
                   call (a built-in environment is the fallback on stock Godot).
+                  Verify reports carry a machine legend review (B-2302; --no-review off).
   uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
                   3D reachability gate (B-2407, see ai_loop/reach_check_3d.py): from
                   the player physics, compute the jump envelope and judge whether
@@ -1842,10 +1846,17 @@ def idea_cmd(project, args):
     (default), a build brief (--format brief) or a planning
     worksheet (--format worksheet). --issue also files the brief as
     a fixed-mode prompt request (B-1327) in the project given in the
-    positional slot. Pure Python: no engine run."""
+    positional slot. Pure Python: no engine run.
+
+    Every format also carries a legend perspective brief (B-2304,
+    see ai_loop/legend_review.py build_brief): the viewpoints the
+    review auto-selection picks for the drawn combination, as
+    metadata only -- "legend_brief" in the JSON payload, and a
+    viewpoint section appended to the brief / worksheet texts."""
     if HERE not in sys.path:
         sys.path.insert(0, HERE)
     import game_idea
+    import legend_review
 
     try:
         seed_raw = opt(args, "seed")
@@ -1858,17 +1869,22 @@ def idea_cmd(project, args):
         base, theme, twist = game_idea.draw(seed, base, theme, twist)
         result = game_idea.generate(seed=seed, base=base, theme=theme,
                                     twist=twist, title=title, pattern=pattern)
+        brief_materials = (f"{result['title']}。ベース「{base}」×テーマ「{theme}」"
+                           f"×ひねり「{twist}」。{result['irreplaceable_point']}")
         fmt = opt(args, "format") or "json"
         if fmt == "brief":
             text = game_idea.build_brief(base, theme, twist, result["title"])
+            text += legend_review.brief_text(None, brief_materials)
             payload = {"ok": True, "command": "idea", "format": game_idea.FORMAT,
                        "title": result["title"], "brief": text}
         elif fmt == "worksheet":
             text = game_idea.worksheet_text(base, theme, twist, result["title"])
+            text += legend_review.brief_text(None, brief_materials)
             payload = {"ok": True, "command": "idea", "format": game_idea.FORMAT,
                        "title": result["title"], "worksheet": text}
         elif fmt == "json":
-            payload = {"ok": True, "command": "idea", **result}
+            payload = {"ok": True, "command": "idea", **result,
+                       "legend_brief": legend_review.build_brief(None, brief_materials)}
         else:
             raise ToolError(f"unknown --format '{fmt}' (json|brief|worksheet)",
                             command="idea")
@@ -3764,11 +3780,12 @@ TOOL_USAGE = {
   Legend-perspective game review (B-2301). The project slot is
   optional and only used by --issue.""",
     "platformer-kit": """usage: uzu.py platformer-kit <project> [scaffold|verify|selftest]
-             [--out PATH]
+             [--out PATH] [--no-review]
   2D platformer skeleton kit (B-2401): scaffold copies the kit parts
   into <project> and auto-runs verify (presence, the B-2402
   reachability gate, a headless engine run, and the B-2404 real-play
-  verification). The project slot is
+  verification). Verify reports carry a machine legend review
+  (B-2302, advice only); --no-review leaves it off. The project slot is
   required and comes before any options.""",
     "reach-check": """usage: uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]
   Reachability gate (B-2402): <project-or-spec> is a level spec JSON
@@ -3776,14 +3793,16 @@ TOOL_USAGE = {
   platformer_level.json. The slot is required and comes before any
   options.""",
     "platformer-kit-3d": """usage: uzu.py platformer-kit-3d <project> [scaffold|verify|selftest]
-             [--out PATH]
+             [--out PATH] [--no-review]
   3D platformer skeleton kit (B-2406): scaffold copies the kit parts
   into <project> and auto-runs verify (presence, the B-2407 3D
   reachability gate, a headless engine run, the real-play check and
-  the B-2408 UI layout check). Since B-2409 the scaffolded game
-  also builds its visual finish by default (decor with lamps,
-  caps, motes, bursts, squash, dust; numbers in the preset).
-  The project slot is
+  the B-2408 UI layout check with the B-2303 text-size floor).
+  Verify reports carry a machine legend review (B-2302, advice
+  only); --no-review leaves it off. Since B-2409 the scaffolded
+  game also builds its visual finish by default (decor with
+  lamps, caps, motes, bursts, squash, dust; numbers in the
+  preset). The project slot is
   required and comes before any options.""",
     "reach-check-3d": """usage: uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
   3D reachability gate (B-2407): <project-or-spec> is a 3D level spec

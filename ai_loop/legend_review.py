@@ -435,6 +435,38 @@ def build_review(subject=None, genre=None, text=None, explicit=None, count=3):
     return result
 
 
+def build_brief(genre=None, text=None, explicit=None, count=3):
+    """A lightweight perspective brief (B-2304): the viewpoints the
+    existing auto-selection picks for a piece of work, as metadata
+    only -- names, axes and watch lines, never the skill texts
+    (token economy, the same rule as build_review's package). The
+    production entry points (uzu.py idea, the platformer kits'
+    verify) attach this so the legends' yardsticks are visible
+    where work starts, not only when `uzu.py review` is invoked."""
+    selected = select_perspectives(genre, text, explicit, count)
+    return {
+        "format": "uzu-legend-brief/1",
+        "disclaimer": DISCLAIMER,
+        "genre": genre,
+        "perspectives": [
+            {"id": p["id"], "name": p["name"], "axis": p["axis"],
+             "axis_name": AXIS_NAMES[p["axis"]], "watch": p["watch"]}
+            for p in (BY_ID[pid] for pid in selected)
+        ],
+    }
+
+
+def brief_text(genre=None, text=None, explicit=None, count=3):
+    """The brief as plain text, for appending to a document (the
+    game-idea build brief): one line per viewpoint -- who they are
+    and what they watch -- under the standing disclaimer."""
+    brief = build_brief(genre, text, explicit, count)
+    lines = ["", "■ 視点ブリーフ（レジェンドの物差し）", f"※ {DISCLAIMER}"]
+    for p in brief["perspectives"]:
+        lines.append(f"・{p['name']}（{p['axis_name']}）: {p['watch']}")
+    return "\n".join(lines)
+
+
 def make_prompt_request(subject, genre, text, request_id, explicit=None, count=3):
     """A fixed-mode uzu-prompt-request/1 (B-1327) whose prompt is
     the composed review prompt, verbatim. Requires sufficient

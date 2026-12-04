@@ -41,8 +41,16 @@ UZUJuice singleton is deliberately not used: the kit parts stay plain
 GDScript that also parses on stock Godot, which the 2026-12-04
 quality evaluation counted as a robustness point.
 
+Verify reports also carry a machine legend review (B-2302,
+ai_loop/kit_review.py): findings derived deterministically from the
+verify's own measurements (reachability margin, UI text size, the
+look being set, real-play coverage), shaped as agreements / splits
+/ the one first fix in the legend-perspective-review procedure's
+style. It is advice only -- it never changes the gate's verdict --
+and --no-review leaves it off.
+
 Usage: ai_loop/uzu.py platformer-kit <project> [scaffold|verify|selftest]
-       [--out <report.json>]
+       [--out <report.json>] [--no-review]
        (also exposed as the MCP tool "platformer_kit")
 Prints one JSON line (format uzu-platformer-kit/1). Standard library only.
 """
@@ -151,7 +159,7 @@ def default_level_spec():
     }
 
 
-def scaffold(project):
+def scaffold(project, review=True):
     """Copy the kit into a project and write its starter files.
 
     Existing project.godot / platformer_level.json are kept (a tuned
@@ -177,7 +185,7 @@ def scaffold(project):
         with open(spec_path, "w", encoding="utf-8") as f:
             json.dump(default_level_spec(), f, ensure_ascii=False, indent=2)
         written.append("platformer_level.json")
-    report = verify(project)
+    report = verify(project, review=review)
     report["action"] = "scaffold"
     report["written"] = written
     return report
@@ -285,24 +293,33 @@ def playtest_check(project):
     }
 
 
-def verify(project):
+def verify(project, review=True):
     """The automatic gate for a kit project: parts present, level spec
     present, the B-2402 reachability check passing over that spec, a
     headless engine run with no script parse / load errors (B-2403), and
     the B-2404 real-play check clearing the level with simulated input
     (the engine-dependent steps skip explicitly when no engine binary
-    is available)."""
+    is available).
+
+    With review=True (the default) the report also carries a
+    "legend_review" block (B-2302, ai_loop/kit_review.py): a machine
+    legend review derived from this verify's own measurements --
+    agreements / splits / the one first fix. It is advice only and
+    never changes ok / verdict; --no-review turns the attachment off.
+    """
     missing = []
     for rel in ["project.godot", "main.tscn"] + [f"platformer_kit/{n}" for n in COMPONENTS]:
         if not os.path.isfile(os.path.join(project, rel)):
             missing.append(rel)
     spec_path = os.path.join(project, "platformer_level.json")
     reach = None
+    spec = None
     if not os.path.isfile(spec_path):
         missing.append("platformer_level.json")
     else:
         try:
-            reach = reach_check.check_level(reach_check.load_spec(spec_path))
+            spec = reach_check.load_spec(spec_path)
+            reach = reach_check.check_level(spec)
         except (OSError, ValueError) as e:
             reach = {"ok": False, "verdict": "fail", "errors": [f"cannot read level spec: {e}"]}
     engine = engine_run_check(project) if not missing else {
@@ -313,7 +330,7 @@ def verify(project):
         "reason": "project files missing; real-play check not performed", "failures": []}
     ok = (not missing and reach is not None and reach.get("ok", False)
           and engine["status"] != "fail" and playtest["status"] != "fail")
-    return {
+    report = {
         "ok": ok,
         "format": FORMAT,
         "action": "verify",
@@ -324,6 +341,10 @@ def verify(project):
         "playtest": playtest,
         "verdict": "pass" if ok else "fail",
     }
+    if review:
+        import kit_review
+        report["legend_review"] = kit_review.build_kit_review("2d", project, spec, report)
+    return report
 
 
 def selftest():
@@ -399,17 +420,20 @@ def selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-USAGE = ("usage: platformer-kit <project> [scaffold|verify|selftest] [--out PATH]\n"
+USAGE = ("usage: platformer-kit <project> [scaffold|verify|selftest] [--out PATH] [--no-review]\n"
          "  scaffold copies the kit parts into the project and auto-runs verify\n"
          "  (presence + reachability gate + headless engine run + real-play check);\n"
-         "  verify re-runs the gate on an existing kit project; selftest needs no project.")
+         "  verify re-runs the gate on an existing kit project; selftest needs no project.\n"
+         "  Verify reports carry a machine legend review (B-2302) derived from the\n"
+         "  measured results -- advice only, it never changes the verdict;\n"
+         "  --no-review leaves it off.")
 
 
 def run_cli(project, args):
     """uzu.py platformer-kit entry: [scaffold|verify|selftest] may be a
     positional word or --action; --out also writes the report. Unknown
     options are an error, never silently ignored (B-2403)."""
-    action, out = "scaffold", None
+    action, out, review = "scaffold", None, True
     i = 0
     while i < len(args):
         if args[i] in ("scaffold", "verify", "selftest"):
@@ -421,6 +445,9 @@ def run_cli(project, args):
         elif args[i] == "--out" and i + 1 < len(args):
             out = args[i + 1]
             i += 2
+        elif args[i] == "--no-review":
+            review = False
+            i += 1
         elif args[i].startswith("-"):
             return {"ok": False, "format": FORMAT,
                     "error": f"unknown option {args[i]!r}\n{USAGE}"}
@@ -429,9 +456,9 @@ def run_cli(project, args):
     if action == "selftest":
         report = selftest()
     elif action == "verify":
-        report = verify(project)
+        report = verify(project, review=review)
     elif action == "scaffold":
-        report = scaffold(project)
+        report = scaffold(project, review=review)
     else:
         report = {"ok": False, "format": FORMAT, "error": f"unknown action {action!r} (scaffold|verify|selftest)"}
     if out:
