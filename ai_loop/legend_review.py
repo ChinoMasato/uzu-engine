@@ -1,6 +1,6 @@
 """Legend-perspective game review (B-2301).
 
-Reviews a game plan or work through the viewpoints of 45 legend
+Reviews a game plan or work through the viewpoints of 54 legend
 creators (Sakurai, Miyamoto, Horii, Miyazaki, Yoshida, Iwata,
 Sakaguchi, Kojima, Yokoo, Nagoshi, Nomura, Tajiri, Masuda, ZUN,
 Toby Fox, Mikami, Kamiya, Ueda, Matsuno, Howard, Newell,
@@ -12,7 +12,11 @@ documents and presentations themselves: Reynolds, Duarte,
 Tufte and Feynman, and seven more lenses: Meier (game design),
 Norman (usability), Carmack (engine technology), Karpathy
 (AI development), Catmull (creative organisation), Munger
-(judgement) and Graham (product making)). Each viewpoint is an imitation framework distilled from
+(judgement) and Graham (product making), three lenses on
+visual expression in engines: de Jong, Faucher and Karis, three
+lenses on marketing and promotion: Godin, Berger and Itoi, and
+three lenses on AI-agent development practice: Willison,
+Hashimoto and Steinberger). Each viewpoint is an imitation framework distilled from
 that creator's PUBLIC materials (books, videos, talks, interviews)
 by the Nuwa method -- it is NOT the person's own view or words, and
 must never be quoted as such. That disclaimer is part of every
@@ -21,20 +25,20 @@ output this module builds.
 Following the engine's two-way principle (BRIEFING, 2026-11-24),
 the engine itself does not judge games: it deterministically
 selects 2-4 viewpoints that fit the subject (genre affinity and
-keyword hits, spread across the five axes so the selection does
+keyword hits, spread across the eight axes so the selection does
 not skew), loads ONLY the selected viewpoints' data (token
-economy: the 45 skills are never all read at once), and composes
+economy: the 54 skills are never all read at once), and composes
 the full review prompt verbatim (fixed mode, B-1327) for an AI to
 execute. When the materials are too thin to judge, the result is
 "insufficient" (判定不能) with the missing pieces named, instead
 of a fabricated review.
 
 Data: ai_loop/legend_data/ is a bundled COPY of the master skills
-in ~/workspace/custom-skills/ (the 45 *-perspective folders, the
+in ~/workspace/custom-skills/ (the 54 *-perspective folders, the
 game-creator-perspectives hub and the legend-perspective-review
 procedure). The master is the skills side; when a master skill is
 updated, re-copy the folders into legend_data/ to sync (the file
-sets must match; tests/test_legend_review.py pins the 45 names,
+sets must match; tests/test_legend_review.py pins the 54 names,
 their axes and that every bundled SKILL.md loads). The review
 procedure and the output template follow
 legend_data/legend-perspective-review/SKILL.md.
@@ -48,7 +52,8 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legend_data
 DISCLAIMER = ("この視点は本人の見解ではなく、公開資料から読み取った"
               "「考え方のクセ」を物差しにしたチェックです。")
 
-AXES = ["design", "story", "people", "craft", "judgment", "visual"]
+AXES = ["design", "story", "people", "craft", "judgment", "visual",
+        "marketing", "agent-dev"]
 AXIS_NAMES = {
     "design": "遊びの設計を見る",
     "story": "物語と感情を見る",
@@ -56,6 +61,8 @@ AXIS_NAMES = {
     "craft": "作り方と続け方を見る",
     "judgment": "技術と判断を見る",
     "visual": "ビジュアル（UE／エンジン表現）を見る",
+    "marketing": "広める（マーケティング／プロモーション）を見る",
+    "agent-dev": "AIエージェント開発を見る",
 }
 
 # id -> (name, axis, what they watch, genre affinities, keywords)
@@ -255,6 +262,30 @@ PERSPECTIVES = [
      "watch": "リッチさのコストをシーン複雑さでなく解像度に比例させられているか。予算はアーティストに守らせるのでなくエンジンの仮想化が引き受けているか",
      "genres": [],
      "keywords": ["ビジュアル", "レンダリング", "Nanite", "ジオメトリ", "ポリゴン", "GI", "UE", "Unreal", "描画コスト", "質感", "密度"]},
+    {"id": "godin", "name": "セス・ゴーディン", "axis": "marketing",
+     "watch": "広告で大勢の注意を奪うのでなく、語りたくなるものを作り、心から欲しい少数の人に許可を得て届け続けられているか。誰が他人に語る理由があるかを見る",
+     "genres": [],
+     "keywords": ["プロモーション", "マーケティング", "広める", "口コミ", "トライブ", "届ける", "宣伝", "広告", "ファン", "パーミッション", "語りたくなる"]},
+    {"id": "berger", "name": "ジョーナ・バーガー", "axis": "marketing",
+     "watch": "広まるかどうかは運や広告費でなく「人がなぜ人に話すのか」の心理で設計できているか。話すと自分がどう見えるか、日常の何が思い出させるかを見る",
+     "genres": [],
+     "keywords": ["シェア", "拡散", "バズ", "バイラル", "広める", "プロモーション", "マーケティング", "STEPPS", "話したくなる", "共有"]},
+    {"id": "itoi", "name": "糸井重里", "axis": "marketing",
+     "watch": "モノの説明でなく生活の気持ちを短いことばで差し出し、人が毎日戻ってくる「場」を先に作れているか。場所そのものが広告になる形を見る",
+     "genres": [],
+     "keywords": ["コピー", "キャッチコピー", "ことば", "言葉", "毎日", "戻ってくる", "ほぼ日", "プロモーション", "広める", "場"]},
+    {"id": "willison", "name": "サイモン・ウィリソン", "axis": "agent-dev",
+     "watch": "使いこなしの本体はコンテキストの管理と、テストと説明責任で締めることになっているか。エージェントの速さと危うさを同じ精度で扱えているか",
+     "genres": [],
+     "keywords": ["エージェント", "AIエージェント", "コンテキスト", "LLM", "説明責任", "インジェクション", "コーディングエージェント", "検証"]},
+    {"id": "hashimoto", "name": "ミッチェル・ハシモト", "axis": "agent-dev",
+     "watch": "エージェントを一気に信じず、自分の仕事を再現させて実力を測り、間違えたら二度と間違えない仕組み（ハーネス）に焼き込めているか",
+     "genres": [],
+     "keywords": ["エージェント", "AIエージェント", "ハーネス", "AGENTS.md", "委任", "段階", "背景エージェント", "検証"]},
+    {"id": "steinberger", "name": "ピーター・スタインバーガー", "axis": "agent-dev",
+     "watch": "人間の仕事を設計・判断・検証のループに寄せ、複数エージェントを並行で回して推論速度で出荷できているか。検証可能性と爆発半径の管理を見る",
+     "genres": [],
+     "keywords": ["エージェント", "AIエージェント", "マルチエージェント", "並行", "並列", "推論速度", "出荷", "OpenClaw"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}
