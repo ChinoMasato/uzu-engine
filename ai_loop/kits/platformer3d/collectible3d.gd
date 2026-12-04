@@ -18,6 +18,11 @@ const PICKUP_RADIUS := 1.0
 const BOB_HEIGHT := 0.15
 const BOB_PERIOD := 2.0
 const SPIN_SPEED := 1.5
+# Emission energy (B-2409): the kit's glow threshold is 1.0 on both
+# look paths (only HDR-bright things bloom), so the collectible --
+# the stage's bloom subject -- sits above it at 3.5. Published as
+# fx_collectible_emission in presets/game/platformer3d.json.
+const EMISSION_ENERGY := 3.5
 
 var core_color := Color(1.0, 0.85, 0.3)
 var light_color := Color(1.0, 0.8, 0.3)
@@ -42,7 +47,7 @@ func _ready() -> void:
 	mat.albedo_color = core_color
 	mat.emission_enabled = true
 	mat.emission = core_color
-	mat.emission_energy_multiplier = 2.5
+	mat.emission_energy_multiplier = EMISSION_ENERGY
 	mesh.material = mat
 	_visual.mesh = mesh
 	add_child(_visual)

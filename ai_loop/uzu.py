@@ -3799,7 +3799,10 @@ TOOL_USAGE = {
   reachability gate, a headless engine run, the real-play check and
   the B-2408 UI layout check with the B-2303 text-size floor).
   Verify reports carry a machine legend review (B-2302, advice
-  only); --no-review leaves it off. The project slot is
+  only); --no-review leaves it off. Since B-2409 the scaffolded
+  game also builds its visual finish by default (decor with
+  lamps, caps, motes, bursts, squash, dust; numbers in the
+  preset). The project slot is
   required and comes before any options.""",
     "reach-check-3d": """usage: uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
   3D reachability gate (B-2407): <project-or-spec> is a 3D level spec
