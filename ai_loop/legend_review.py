@@ -48,13 +48,14 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legend_data
 DISCLAIMER = ("この視点は本人の見解ではなく、公開資料から読み取った"
               "「考え方のクセ」を物差しにしたチェックです。")
 
-AXES = ["design", "story", "people", "craft", "judgment"]
+AXES = ["design", "story", "people", "craft", "judgment", "visual"]
 AXIS_NAMES = {
     "design": "遊びの設計を見る",
     "story": "物語と感情を見る",
     "people": "人と世界を作る",
     "craft": "作り方と続け方を見る",
     "judgment": "技術と判断を見る",
+    "visual": "ビジュアル（UE／エンジン表現）を見る",
 }
 
 # id -> (name, axis, what they watch, genre affinities, keywords)
@@ -242,6 +243,18 @@ PERSPECTIVES = [
      "watch": "スケールしないことを先にやり、少数の人に深く愛される形になっているか。味を原則として言語化できているか",
      "genres": [],
      "keywords": ["作る", "味", "プロダクト", "ユーザー", "スケールしない", "アイデア", "企画", "文章"]},
+    {"id": "sjoerd-dejong", "name": "Sjoerd de Jong", "axis": "visual",
+     "watch": "光は統合装置として働いているか。リッチさ＝制御された密度になっているか。マテリアルで作り込み、性能予算に収め、全エリアで量産できるか",
+     "genres": [],
+     "keywords": ["ビジュアル", "画面", "見た目", "リッチ", "ライティング", "光", "マテリアル", "レベルデザイン", "UE", "Unreal", "密度", "質感"]},
+    {"id": "faucher", "name": "William Faucher", "axis": "visual",
+     "watch": "現実の光の観察をエンジンへ翻訳できているか。ショットを先に決め、信じられる光を作れているか",
+     "genres": [],
+     "keywords": ["ビジュアル", "画面", "見た目", "リッチ", "ライティング", "光", "影", "Lumen", "シネマティック", "UE", "Unreal", "色彩"]},
+    {"id": "karis", "name": "Brian Karis", "axis": "visual",
+     "watch": "リッチさのコストをシーン複雑さでなく解像度に比例させられているか。予算はアーティストに守らせるのでなくエンジンの仮想化が引き受けているか",
+     "genres": [],
+     "keywords": ["ビジュアル", "レンダリング", "Nanite", "ジオメトリ", "ポリゴン", "GI", "UE", "Unreal", "描画コスト", "質感", "密度"]},
 ]
 
 BY_ID = {p["id"]: p for p in PERSPECTIVES}

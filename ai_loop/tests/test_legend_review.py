@@ -27,12 +27,12 @@ TEXT = ("横スクロールのアクションゲーム。猫が影を踏んで�
 
 
 class LegendReviewTest(unittest.TestCase):
-    def test_fortyfive_perspectives_cover_five_axes(self):
-        self.assertEqual(len(legend_review.PERSPECTIVES), 45)
+    def test_fortyeight_perspectives_cover_six_axes(self):
+        self.assertEqual(len(legend_review.PERSPECTIVES), 48)
         axes = {p["axis"] for p in legend_review.PERSPECTIVES}
         self.assertEqual(axes, set(legend_review.AXES))
         ids = [p["id"] for p in legend_review.PERSPECTIVES]
-        self.assertEqual(len(set(ids)), 45)
+        self.assertEqual(len(set(ids)), 48)
         for pid in ids:
             self.assertIn("思考オペレーティングシステム",
                           legend_review.load_skill(pid))
