@@ -47,8 +47,21 @@ checked a visibility flag). Engine-dependent steps report
 "skipped" with the reason when no engine binary is available and
 never fail the gate on that absence.
 
+The UI layout check also judges text size (B-2303): the probe
+reports each element's effective font size and any element below
+MIN_FONT_SIZE (20px) fails -- Norman's signifier readability and
+Toriyama's at-a-glance legibility, mechanised as a floor (the kit's
+own smallest text, the title info label at 22px, passes). Verify
+reports also carry a machine legend review (B-2302,
+ai_loop/kit_review.py): findings derived deterministically from
+the verify's own measurements (reachability margin, UI text size,
+the look being set, real-play coverage), shaped as agreements /
+splits / the one first fix in the legend-perspective-review
+procedure's style. It is advice only -- it never changes the
+gate's verdict -- and --no-review leaves it off.
+
 Usage: ai_loop/uzu.py platformer-kit-3d <project> [scaffold|verify|selftest]
-       [--out <report.json>]
+       [--out <report.json>] [--no-review]
        (also exposed as the MCP tool "platformer_kit_3d")
 Prints one JSON line (format uzu-platformer-kit-3d/1). Standard
 library only.
@@ -87,6 +100,16 @@ LOOK_ATMOSPHERE_IDS = {"clear": 0, "humid": 1, "golden_hour": 2, "night": 3}
 CAMERA = {"offset": [0.0, 8.5, 10.5], "follow_lerp": 0.08, "look_height": 1.0}
 
 VIEWPORT = (1152, 648)
+
+# UI text-size floor (B-2303): no main UI element may render text
+# below this size. The insight mechanised here is Don Norman's
+# (signifiers: the first move must read at a glance; illegibility is
+# a design fault, not a user fault) and Akira Toriyama's (a shape --
+# or a screen -- must be graspable at first sight), as a number:
+# 20px, the same minimum the owner's published class slides are
+# held to. Published in presets/game/platformer3d.json as
+# ui_min_font_size and pinned against this constant by the tests.
+MIN_FONT_SIZE = 20
 
 PROJECT_GODOT = """; Engine configuration file.
 ; It's best edited using the editor UI and not directly.
@@ -164,7 +187,7 @@ def default_level_spec():
     }
 
 
-def scaffold(project):
+def scaffold(project, review=True):
     """Copy the kit into a project and write its starter files.
 
     Existing project.godot / platformer_level_3d.json are kept (a
@@ -191,7 +214,7 @@ def scaffold(project):
         with open(spec_path, "w", encoding="utf-8") as f:
             json.dump(default_level_spec(), f, ensure_ascii=False, indent=2)
         written.append("platformer_level_3d.json")
-    report = verify(project)
+    report = verify(project, review=review)
     report["action"] = "scaffold"
     report["written"] = written
     return report
@@ -314,6 +337,20 @@ def check_rects(rects, viewport):
     return {"ok": not outside, "outside": outside}
 
 
+def check_font_sizes(elements, minimum=MIN_FONT_SIZE):
+    """UI text-size judgement (B-2303), pure: every measured main UI
+    element's effective font size must be at least `minimum` px --
+    Norman's signifier readability and Toriyama's at-a-glance
+    legibility, mechanised (see MIN_FONT_SIZE). Elements without a
+    measured size are not judged here (presence is check_rects' and
+    the probe's missing-element path's job). Returns
+    {"ok": bool, "too_small": [{name, font_size}], "minimum": int}."""
+    too_small = [{"name": e["name"], "font_size": e["font_size"]}
+                 for e in elements
+                 if e.get("font_size") is not None and e["font_size"] < minimum]
+    return {"ok": not too_small, "too_small": too_small, "minimum": minimum}
+
+
 def ui_layout_check(project):
     """UI layout verification (B-2408): run the kit's ui_probe3d.gd
     driver, which measures the real rects of the title elements,
@@ -323,10 +360,12 @@ def ui_layout_check(project):
     if probe["status"] != "pass":
         return {"status": probe["status"], "ran": probe["ran"], "binary": probe.get("binary"),
                 "reason": probe.get("reason"), "failures": probe["failures"],
-                "viewport": None, "rects": [], "outside": []}
+                "viewport": None, "rects": [], "outside": [],
+                "fonts": {"ok": True, "too_small": [], "minimum": MIN_FONT_SIZE}}
     viewport = VIEWPORT
     rects = []
     missing = []
+    fonts = {}
     for line in probe["output"].splitlines():
         parts = line.split()
         if len(parts) == 3 and parts[0] == "UIVIEWPORT":
@@ -337,12 +376,23 @@ def ui_layout_check(project):
                           "w": int(parts[5]), "h": int(parts[6])})
         elif len(parts) == 4 and parts[0] == "UIRECT" and parts[3] == "MISSING":
             missing.append(parts[2])
+        elif len(parts) == 4 and parts[0] == "UIFONT":
+            fonts[(parts[1], parts[2])] = int(parts[3])
+    for r in rects:
+        if (r["scene"], r["name"]) in fonts:
+            r["font_size"] = fonts[(r["scene"], r["name"])]
     judged = check_rects(rects, viewport)
+    judged_fonts = check_font_sizes(rects)
     failures = []
     if missing:
         failures.append(f"UI elements not found: {', '.join(missing)}")
     if not judged["ok"]:
         failures.append(f"UI elements outside the viewport: {', '.join(judged['outside'])}")
+    if not judged_fonts["ok"]:
+        failures.append("UI text below the minimum size "
+                        f"({judged_fonts['minimum']}px): "
+                        + ", ".join(f"{t['name']} {t['font_size']}px"
+                                    for t in judged_fonts["too_small"]))
     return {
         "status": "fail" if failures else "pass",
         "ran": True,
@@ -350,29 +400,40 @@ def ui_layout_check(project):
         "viewport": list(viewport),
         "rects": rects,
         "outside": judged["outside"],
+        "fonts": judged_fonts,
         "failures": failures,
     }
 
 
-def verify(project):
+def verify(project, review=True):
     """The automatic gate for a 3D kit project: parts present, level
     spec present, the B-2407 3D reachability check passing over that
     spec, a headless engine run with no script parse / load errors,
     the real-play check clearing the level with simulated input,
     and the B-2408 UI layout check keeping every main UI element
-    inside the viewport (the engine-dependent steps skip explicitly
-    when no engine binary is available)."""
+    inside the viewport and at or above the B-2303 text-size floor
+    (the engine-dependent steps skip explicitly when no engine
+    binary is available).
+
+    With review=True (the default) the report also carries a
+    "legend_review" block (B-2302, ai_loop/kit_review.py): a machine
+    legend review derived from this verify's own measurements --
+    agreements / splits / the one first fix. It is advice only and
+    never changes ok / verdict; --no-review turns the attachment off.
+    """
     missing = []
     for rel in ["project.godot", "title.tscn", "main.tscn"] + [f"platformer_kit3d/{n}" for n in COMPONENTS]:
         if not os.path.isfile(os.path.join(project, rel)):
             missing.append(rel)
     spec_path = os.path.join(project, "platformer_level_3d.json")
     reach = None
+    spec = None
     if not os.path.isfile(spec_path):
         missing.append("platformer_level_3d.json")
     else:
         try:
-            reach = reach_check_3d.check_level(reach_check_3d.load_spec(spec_path))
+            spec = reach_check_3d.load_spec(spec_path)
+            reach = reach_check_3d.check_level(spec)
         except (OSError, ValueError) as e:
             reach = {"ok": False, "verdict": "fail", "errors": [f"cannot read level spec: {e}"]}
     skipped = {"status": "skipped", "ran": False, "binary": None,
@@ -382,11 +443,12 @@ def verify(project):
     ui_layout = ui_layout_check(project) if not missing else {
         "status": "skipped", "ran": False, "binary": None,
         "reason": "project files missing; step not performed", "failures": [],
-        "viewport": None, "rects": [], "outside": []}
+        "viewport": None, "rects": [], "outside": [],
+        "fonts": {"ok": True, "too_small": [], "minimum": MIN_FONT_SIZE}}
     ok = (not missing and reach is not None and reach.get("ok", False)
           and engine["status"] != "fail" and playtest["status"] != "fail"
           and ui_layout["status"] != "fail")
-    return {
+    report = {
         "ok": ok,
         "format": FORMAT,
         "action": "verify",
@@ -398,6 +460,10 @@ def verify(project):
         "ui_layout": ui_layout,
         "verdict": "pass" if ok else "fail",
     }
+    if review:
+        import kit_review
+        report["legend_review"] = kit_review.build_kit_review("3d", project, spec, report)
+    return report
 
 
 # The 2026-12-04 3D evaluation's measured defect, as a rect fixture:
@@ -406,6 +472,14 @@ UI_FIXTURE_EXPERIMENT = {
     "viewport": (1152, 648),
     "rects": [{"scene": "main", "name": "ClearPanel", "x": 952, "y": 564, "w": 400, "h": 140}],
 }
+
+# Text-size fixture for the B-2303 floor: a HUD set at 14px is the
+# kind of small print the evaluation kept flagging ("UI文字が小さい")
+# across the student works; it must fail check_font_sizes, while
+# the kit's own smallest text (the title info label, 22px) passes.
+UI_FONT_FIXTURE_SMALL = [{"scene": "main", "name": "HudLabel", "font_size": 14}]
+UI_FONT_FIXTURE_KIT = [{"scene": "title", "name": "InfoLabel", "font_size": 22},
+                       {"scene": "main", "name": "HudLabel", "font_size": 30}]
 
 
 def selftest():
@@ -436,8 +510,11 @@ def selftest():
         bad = verify(project)
         detected = (not bad["ok"]) and bad["reach_check"] is not None and not bad["reach_check"]["ok"]
         fixture = check_rects(UI_FIXTURE_EXPERIMENT["rects"], UI_FIXTURE_EXPERIMENT["viewport"])
+        font_small = check_font_sizes(UI_FONT_FIXTURE_SMALL)
+        font_kit = check_font_sizes(UI_FONT_FIXTURE_KIT)
         return {
-            "ok": bool(good["ok"]) and detected and not fixture["ok"],
+            "ok": bool(good["ok"]) and detected and not fixture["ok"]
+                  and not font_small["ok"] and font_kit["ok"],
             "format": FORMAT,
             "action": "selftest",
             "scaffold_verdict": good["verdict"],
@@ -448,23 +525,28 @@ def selftest():
             "broken_reach_verdict": (bad["reach_check"] or {}).get("verdict"),
             "ui_fixture_detected": not fixture["ok"],
             "ui_fixture_outside": fixture["outside"],
+            "font_fixture_detected": not font_small["ok"],
+            "font_kit_passes": font_kit["ok"],
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-USAGE = ("usage: platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH]\n"
+USAGE = ("usage: platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH] [--no-review]\n"
          "  scaffold copies the 3D kit parts into the project and auto-runs verify\n"
          "  (presence + 3D reachability gate + headless engine run + real-play check\n"
-         "  + UI layout check); verify re-runs the gate on an existing kit project;\n"
-         "  selftest needs no project.")
+         "  + UI layout check incl. the B-2303 text-size floor); verify re-runs the\n"
+         "  gate on an existing kit project; selftest needs no project.\n"
+         "  Verify reports carry a machine legend review (B-2302) derived from the\n"
+         "  measured results -- advice only, it never changes the verdict;\n"
+         "  --no-review leaves it off.")
 
 
 def run_cli(project, args):
     """uzu.py platformer-kit-3d entry: [scaffold|verify|selftest] may
     be a positional word or --action; --out also writes the report.
     Unknown options are an error, never silently ignored (B-2403)."""
-    action, out = "scaffold", None
+    action, out, review = "scaffold", None, True
     i = 0
     while i < len(args):
         if args[i] in ("scaffold", "verify", "selftest"):
@@ -476,6 +558,9 @@ def run_cli(project, args):
         elif args[i] == "--out" and i + 1 < len(args):
             out = args[i + 1]
             i += 2
+        elif args[i] == "--no-review":
+            review = False
+            i += 1
         elif args[i].startswith("-"):
             return {"ok": False, "format": FORMAT,
                     "error": f"unknown option {args[i]!r}\n{USAGE}"}
@@ -484,9 +569,9 @@ def run_cli(project, args):
     if action == "selftest":
         report = selftest()
     elif action == "verify":
-        report = verify(project)
+        report = verify(project, review=review)
     elif action == "scaffold":
-        report = scaffold(project)
+        report = scaffold(project, review=review)
     else:
         report = {"ok": False, "format": FORMAT, "error": f"unknown action {action!r} (scaffold|verify|selftest)"}
     if out:

@@ -7,7 +7,9 @@ extends SceneTree
 ## It measures the real rects of the kit's main UI elements -- the
 ## title screen's label / info / button, the HUD counter and the
 ## clear panel / label -- and prints them as UIRECT lines for the
-## Python side to judge against the viewport. The 2026-12-04 3D
+## Python side to judge against the viewport. Text-bearing elements
+## also print a UIFONT line with their effective font size, which
+## the Python side holds to the B-2303 text-size floor (20px). The 2026-12-04 3D
 ## quality evaluation found the experiment game's clear panel at
 ## (952, 564) sized 400x140 in a 1152x648 viewport -- time and retry
 ## text off-screen -- because production-side verification only ever
@@ -55,6 +57,12 @@ func _print_rect(scene_name: String, element: String) -> void:
 	var r := control.get_global_rect()
 	print("UIRECT %s %s %d %d %d %d" % [scene_name, element,
 			int(r.position.x), int(r.position.y), int(r.size.x), int(r.size.y)])
+	# B-2303: also report the effective font size of text-bearing
+	# elements, so the Python side can hold them to the text-size
+	# floor (Norman / Toriyama readability, as a number).
+	if control is Label or control is Button:
+		print("UIFONT %s %s %d" % [scene_name, element,
+				control.get_theme_font_size("font_size")])
 
 
 func _run() -> void:
