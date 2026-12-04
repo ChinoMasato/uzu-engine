@@ -184,6 +184,58 @@ class UiLayoutTest(unittest.TestCase):
         self.assertTrue(judged["ok"], judged)
 
 
+class FontFloorTest(unittest.TestCase):
+    """B-2303: the UI text-size floor -- Norman's signifiers and
+    Toriyama's at-a-glance readability, mechanised at 20px."""
+
+    def test_small_text_fixture_fails(self):
+        judged = platformer_kit3d.check_font_sizes(platformer_kit3d.UI_FONT_FIXTURE_SMALL)
+        self.assertFalse(judged["ok"])
+        self.assertEqual(judged["too_small"], [{"name": "HudLabel", "font_size": 14}])
+        self.assertEqual(judged["minimum"], platformer_kit3d.MIN_FONT_SIZE)
+
+    def test_kit_text_passes(self):
+        judged = platformer_kit3d.check_font_sizes(platformer_kit3d.UI_FONT_FIXTURE_KIT)
+        self.assertTrue(judged["ok"], judged)
+
+    def test_floor_agrees_with_preset(self):
+        preset = json.loads((LOOP / "presets" / "game" / "platformer3d.json").read_text(encoding="utf-8"))
+        self.assertEqual(preset["ui_min_font_size"], platformer_kit3d.MIN_FONT_SIZE)
+
+    def test_probe_reports_font_sizes(self):
+        # The probe must emit UIFONT lines for text-bearing elements
+        # (the Python side cannot judge what it cannot see).
+        probe = (LOOP / "kits" / "platformer3d" / "ui_probe3d.gd").read_text(encoding="utf-8")
+        self.assertIn("UIFONT", probe)
+        self.assertIn('get_theme_font_size("font_size")', probe)
+
+
+class LegendReviewAttachmentTest(unittest.TestCase):
+    """B-2302: the scaffolded project's verify report carries the
+    machine legend review, fonts measured by the real probe."""
+
+    def test_scaffold_report_carries_review_and_font_judgement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = str(Path(tmp) / "proj")
+            report = platformer_kit3d.scaffold(project)
+            self.assertTrue(report["ok"], report)
+            self.assertIn("legend_review", report)
+            review = report["legend_review"]
+            self.assertFalse(review["affects_gate"])
+            self.assertTrue(review["first_fix"]["action"])
+            if report["ui_layout"]["status"] == "pass":
+                # The probe measured real font sizes and the floor
+                # judged them: the kit's smallest text is 22px.
+                fonts = report["ui_layout"]["fonts"]
+                self.assertTrue(fonts["ok"], fonts)
+                sizes = {r["name"]: r.get("font_size") for r in report["ui_layout"]["rects"]}
+                self.assertEqual(sizes.get("InfoLabel"), 22)
+                self.assertEqual(sizes.get("HudLabel"), 30)
+            without = platformer_kit3d.verify(project, review=False)
+            self.assertNotIn("legend_review", without)
+            self.assertEqual(report["verdict"], without["verdict"])
+
+
 class CatalogDiscoveryTest(unittest.TestCase):
     """The 3D experiment's zero-hit searches must hit the kit now."""
 

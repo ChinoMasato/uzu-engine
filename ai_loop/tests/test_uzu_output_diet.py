@@ -102,7 +102,12 @@ class CatalogDietTest(unittest.TestCase):
         kit = next(m for m in result["matches"] if m["name"] == "platformer-kit")
         self.assertEqual(set(kit["forms"]), {"cli", "mcp", "script"})
         self.assertEqual({a["name"] for a in kit["also"]}, {"platformer_kit"})
-        self.assertLess(chars, 6000)  # was 4,469 before B-2501; the 2D family alone was under 3,000 before B-2406
+        # B-2302/B-2303: both kit families' descriptions legitimately
+        # grew (the machine legend review attachment and the UI
+        # text-size floor are documented on the same entries), and
+        # the measured output is 6,161 chars; the bound moves with
+        # the recorded reason, as it did for B-2406.
+        self.assertLess(chars, 6300)  # was 4,469 before B-2501; the 2D family alone was under 3,000 before B-2406
 
     def test_full_flag_returns_raw_entries(self):
         rc, result, _ = self.run_catalog("platformer", "collect", "--full")
