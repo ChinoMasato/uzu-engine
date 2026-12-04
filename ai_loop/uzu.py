@@ -226,6 +226,20 @@ or through ai_loop\\windows\\uzu.bat.
                   reachability gate (B-2402, see ai_loop/reach_check.py): from the player
                   physics, compute the jump envelope and judge whether every platform and
                   collectible of a uzu-platformer-level/1 spec is reachable.
+  uzu.py platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH]
+                  3D platformer skeleton kit (B-2406, see ai_loop/platformer_kit3d.py):
+                  scaffold copies the kit parts (3D player character body with movement
+                  and jump, smooth follow camera, glowing collectible items, clear
+                  judge, title screen) into the project and auto-runs verify: the
+                  B-2407 3D reachability gate, a headless engine run, the real-play
+                  verification and the B-2408 UI layout check. The UZULook
+                  golden-hour look is applied by default through a guarded ClassDB
+                  call (a built-in environment is the fallback on stock Godot).
+  uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
+                  3D reachability gate (B-2407, see ai_loop/reach_check_3d.py): from
+                  the player physics, compute the jump envelope and judge whether
+                  every platform and collectible of a uzu-platformer-level-3d/1
+                  spec is reachable.
 
 engine commands: run, check, validate, shot, import, export, templates, uids [--fix] (B-205),
 map-estimate (B-903: an outside model, then map-import), vfx [--name explosion|laser | --recipe JSON]
@@ -1457,6 +1471,40 @@ def reach_check_cmd(project, args):
         return reach_check.run_cli(project, args)
     except (OSError, ValueError) as e:
         raise ToolError(str(e), command="reach-check")
+
+
+def platformer_kit3d_cmd(project, args):
+    """3D platformer skeleton kit (B-2406, see
+    ai_loop/platformer_kit3d.py): [scaffold|verify|selftest]
+    [--out <report.json>]. Scaffold creates a fresh project
+    directory, so this command is exempt from the project.godot
+    requirement. Verify also runs the project headless under the
+    engine binary (parse errors, the real-play check and the
+    B-2408 UI layout check; those steps report "skipped" when no
+    binary is available)."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import platformer_kit3d
+
+    try:
+        return platformer_kit3d.run_cli(project, args)
+    except (OSError, ValueError) as e:
+        raise ToolError(str(e), command="platformer-kit-3d")
+
+
+def reach_check_3d_cmd(project, args):
+    """3D reachability gate (B-2407, see ai_loop/reach_check_3d.py).
+    The spec JSON comes from the positional slot (a spec file or a
+    project directory holding platformer_level_3d.json) or --spec:
+    [--out <report.json>]. Pure Python: no engine run."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import reach_check_3d
+
+    try:
+        return reach_check_3d.run_cli(project, args)
+    except (OSError, ValueError) as e:
+        raise ToolError(str(e), command="reach-check-3d")
 
 
 def check_view_cmd(project, args):
@@ -3696,7 +3744,7 @@ PROJECTLESS_TOOLS = ("idea", "review")
 # named "--help" (B-2403, found by the 2026-12-03 re-experiment). These
 # get the same --help handling as the projectless tools, and an option
 # in the project slot is a usage error instead of a directory name.
-PROJECT_SLOT_TOOLS = ("platformer-kit", "reach-check")
+PROJECT_SLOT_TOOLS = ("platformer-kit", "reach-check", "platformer-kit-3d", "reach-check-3d")
 
 # Tools main() hands over to a module of their own before the
 # project-slot logic below. A leading -h/--help for one of these is
@@ -3727,6 +3775,18 @@ TOOL_USAGE = {
   (uzu-platformer-level/1) or a project directory holding
   platformer_level.json. The slot is required and comes before any
   options.""",
+    "platformer-kit-3d": """usage: uzu.py platformer-kit-3d <project> [scaffold|verify|selftest]
+             [--out PATH]
+  3D platformer skeleton kit (B-2406): scaffold copies the kit parts
+  into <project> and auto-runs verify (presence, the B-2407 3D
+  reachability gate, a headless engine run, the real-play check and
+  the B-2408 UI layout check). The project slot is
+  required and comes before any options.""",
+    "reach-check-3d": """usage: uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
+  3D reachability gate (B-2407): <project-or-spec> is a 3D level spec
+  JSON (uzu-platformer-level-3d/1) or a project directory holding
+  platformer_level_3d.json. The slot is required and comes before
+  any options.""",
 }
 
 
@@ -3874,7 +3934,7 @@ def main(argv):
             result = {"ok": False, "error": e.message}
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1
-    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check"):
+    if tool not in ("engine", "look", "selfplay", "build", "enrich", "ui", "map", "audit-scene", "collision-check", "image-scene", "spec-diff", "spec-registry", "anim", "sfx-lumina", "play-log", "autopilot", "music-gen", "debug-capture", "design-check", "check-view", "game-diagnose", "step-record", "step-verify", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check", "platformer-kit-3d", "reach-check-3d"):
         print(short_usage(), file=sys.stderr)
         return 2
     if tool in PROJECTLESS_TOOLS:
@@ -3910,11 +3970,11 @@ def main(argv):
         print_usage(tool)
         return 0
     project = os.path.abspath(rest[0])
-    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check") and not os.path.exists(os.path.join(project, "project.godot")):
+    if tool not in ("play-log", "rig-check", "motion-check", "audio-percept", "visual-check", "composition-check", "camera-check", "asset-recipe", "manga-direction", "pose-to-pose", "cine-camera", "anime-check", "pixel-check", "share-encode", "share-decode", "idea", "review", "platformer-kit", "reach-check", "platformer-kit-3d", "reach-check-3d") and not os.path.exists(os.path.join(project, "project.godot")):
         print(json.dumps({"ok": False, "error": f"{rest[0]} is not a project (no project.godot)"}))
         return 2
     try:
-        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd, "share-encode": share_encode_cmd, "share-decode": share_decode_cmd, "idea": idea_cmd, "review": review_cmd, "platformer-kit": platformer_kit_cmd, "reach-check": reach_check_cmd}[tool](project, rest[1:])
+        result = {"engine": engine, "look": look, "selfplay": selfplay, "build": build, "enrich": enrich, "ui": ui, "map": map_, "audit-scene": audit_scene_cmd, "collision-check": collision_check_cmd, "image-scene": image_scene_cmd, "spec-diff": spec_diff_cmd, "spec-registry": spec_registry_cmd, "anim": animation_cmd, "sfx-lumina": sfx_cmd, "play-log": play_log_cmd, "autopilot": autopilot_cmd, "music-gen": music_gen_cmd, "debug-capture": debug_capture_cmd, "design-check": design_check_cmd, "check-view": check_view_cmd, "game-diagnose": game_diagnose_cmd, "step-record": step_record_cmd, "step-verify": step_verify_cmd, "rig-check": rig_check_cmd, "motion-check": motion_check_cmd, "audio-percept": audio_percept_cmd, "visual-check": visual_check_cmd, "composition-check": composition_check_cmd, "camera-check": camera_check_cmd, "asset-recipe": asset_recipe_cmd, "manga-direction": manga_direction_cmd, "pose-to-pose": pose_to_pose_cmd, "cine-camera": cine_camera_cmd, "anime-check": anime_check_cmd, "pixel-check": pixel_check_cmd, "share-encode": share_encode_cmd, "share-decode": share_decode_cmd, "idea": idea_cmd, "review": review_cmd, "platformer-kit": platformer_kit_cmd, "reach-check": reach_check_cmd, "platformer-kit-3d": platformer_kit3d_cmd, "reach-check-3d": reach_check_3d_cmd}[tool](project, rest[1:])
     except ToolError as e:
         result = {"ok": False, "error": e.message, **e.extra}
         print(json.dumps(result, ensure_ascii=False))

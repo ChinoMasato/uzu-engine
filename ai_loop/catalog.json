@@ -2,13 +2,13 @@
  "version": 1,
  "generated_by": "ai_loop/make_catalog.py",
  "counts": {
-  "cli": 56,
+  "cli": 58,
   "command": 78,
-  "mcp": 113,
-  "preset": 8,
-  "script": 85,
+  "mcp": 115,
+  "preset": 9,
+  "script": 87,
   "class": 16,
-  "total": 356
+  "total": 363
  },
  "entries": [
   {
@@ -456,6 +456,19 @@
    "usage": "uzu.py platformer-kit <project> [scaffold|verify|selftest] [--out PATH]"
   },
   {
+   "name": "platformer-kit-3d",
+   "kind": "cli",
+   "description": "3D platformer skeleton kit (B-2406, see ai_loop/platformer_kit3d.py): scaffold copies the kit parts (3D player character body with movement and jump, smooth follow camera, glowing collectible items, clear judge, title screen) into the project and auto-runs verify: the B-2407 3D reachability gate, a headless engine run, the real-play verification and the B-2408 UI layout check. The UZULook golden-hour look is applied by default through a guarded ClassDB call (a built-in environment is the fallback on stock Godot).",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py platformer-kit-3d <project> [scaffold|verify|selftest] [--out PATH]"
+  },
+  {
    "name": "play-log",
    "kind": "cli",
    "description": "summarize a recorded play log (B-313)",
@@ -519,6 +532,19 @@
    "required_capabilities": [],
    "fallback": null,
    "usage": "uzu.py reach-check <project-or-spec> [--spec FILE] [--out PATH]"
+  },
+  {
+   "name": "reach-check-3d",
+   "kind": "cli",
+   "description": "3D reachability gate (B-2407, see ai_loop/reach_check_3d.py): from the player physics, compute the jump envelope and judge whether every platform and collectible of a uzu-platformer-level-3d/1 spec is reachable.",
+   "tags": [
+    "cli",
+    "uzu.py"
+   ],
+   "source": "ai_loop/uzu.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "usage": "uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]"
   },
   {
    "name": "replay-compare",
@@ -3240,6 +3266,25 @@
    }
   },
   {
+   "name": "platformer_kit_3d",
+   "kind": "mcp",
+   "description": "3D platformer skeleton kit (uzu-platformer-kit-3d/1, B-2406): scaffold copies the reusable 3D kit parts (a 3D player character body with ground-plane movement and jump, a smooth follow camera, glowing collectible items with a pickup event and counter, a clear judge -- collect every item to clear, with clear time and retry -- and a title screen) from ai_loop/kits/platformer3d/ into the project, writes a starter title.tscn / main.tscn and a 3D level spec (platformer_level_3d.json, uzu-platformer-level-3d/1), and automatically runs verify: part presence plus the B-2407 3D reachability gate over the level plus a headless engine run that fails when a script does not load or run cleanly plus the real-play verification (the kit's playtest driver starts from the title screen and plays with simulated key input through the real physics, collecting by body contact only) plus the B-2408 UI layout check, which measures the real rects of the HUD, clear panel / label and title elements and fails any element outside the viewport (the engine steps report skipped when no engine binary is available). action=verify re-runs the gate on an existing kit project; action=selftest scaffolds into a temp project and proves the gate also catches a broken level and the experiment's off-screen clear panel fixture. Physics, look and camera numbers are published as data in ai_loop/presets/game/platformer3d.json. The UZULook golden-hour look is applied by default through a guarded ClassDB call: the full finish on the U.ZU fork, a built-in golden-hour environment on stock Godot.",
+   "tags": [
+    "3d",
+    "kit",
+    "mcp",
+    "platformer",
+    "platformer-kit-3d"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "platformer-kit-3d",
+    "command": ""
+   }
+  },
+  {
    "name": "pose_to_pose",
    "kind": "mcp",
    "description": "Pose-to-pose animation builder (uzu-pose-to-pose/1, B-1805): takes a rigged GLB plus a keypose JSON (per-bone quaternion rotations at key frames, optional root positions, loop flag) and bakes a new animation clip into a copy of the GLB, interpolating rotations with squad (Catmull-Rom control points, C1-continuous angular velocity -- no linear interpolation) and root motion with a Catmull-Rom spline. Loop clips get a closing key so the seam measures clean under motion-check (B-1801).",
@@ -3362,6 +3407,25 @@
    "fallback": null,
    "maps_to": {
     "tool": "reach-check",
+    "command": ""
+   }
+  },
+  {
+   "name": "reach_check_3d",
+   "kind": "mcp",
+   "description": "Reachability gate for a 3D platformer level (uzu-reach-check-3d/1, B-2407), standard library only: from the player physics (move speed, jump velocity, gravity) compute the jump envelope (maximum jump height and horizontal range at any rise), then judge by breadth-first search over the jump graph whether every platform and every collectible of a 3D level spec (uzu-platformer-level-3d/1) is reachable from the start platform. A step or gap beyond the envelope fails the gate with the unreachable platform / collectible indices named. The project slot is a project directory holding platformer_level_3d.json, or a spec file; spec overrides the path.",
+   "tags": [
+    "3d",
+    "check",
+    "mcp",
+    "reach",
+    "reach-check-3d"
+   ],
+   "source": "ai_loop/mcp_server.py",
+   "required_capabilities": [],
+   "fallback": null,
+   "maps_to": {
+    "tool": "reach-check-3d",
     "command": ""
    }
   },
@@ -3983,6 +4047,19 @@
     "preset"
    ],
    "source": "ai_loop/presets/game/platformer2d.json",
+   "required_capabilities": [],
+   "fallback": null,
+   "group": "game"
+  },
+  {
+   "name": "platformer3d",
+   "kind": "preset",
+   "description": "3D platformer kit physics, look and camera as pure data (B-2406, B-2407): the 3D player character body movement and jump numbers of ai_loop/kits/platformer3d/ -- move speed, jump velocity (positive-up convention) and gravity for a collect-and-clear 3D platformer skeleton (3D player, smooth follow camera, glowing collectible items, clear judge, title screen). The 3D reachability gate (B-2407, ai_loop/reach_check_3d.py) derives the jump envelope from these same numbers: max jump height = jump_velocity^2 / (2 * gravity) = about 1.84 m, flat jump range about 4.91 m; collect_reach is the body reach beyond the arc (capsule height plus the item pickup radius, conservative) the gate allows a collectible. Tune the numbers here and in the project's platformer_level_3d.json together; the gate fails levels whose steps or gaps exceed the envelope. The look_* entries are the kit's default UZULook finish (B-2406): look_name / look_quality / look_atmosphere name the preset the game applies through a guarded ClassDB call on the U.ZU fork (a built-in golden-hour environment is the fallback on stock Godot); look_quality_id / look_atmosphere_id are the UZULook enum values from scene/3d/look_preset_3d.h, pinned by the kit tests against that header. The camera_* entries are the follow camera's offset, smoothing and look height in camera_rig.gd.",
+   "tags": [
+    "game",
+    "preset"
+   ],
+   "source": "ai_loop/presets/game/platformer3d.json",
    "required_capabilities": [],
    "fallback": null,
    "group": "game"
@@ -4740,6 +4817,18 @@
    "fallback": null
   },
   {
+   "name": "platformer_kit3d",
+   "kind": "script",
+   "description": "3D platformer skeleton kit (BACKLOG B-2406): scaffold a 3D",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/platformer_kit3d.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
    "name": "play_log",
    "kind": "script",
    "description": "Standardized play log writer, transparent Game recorder, summarizer, and CLI (B-313).",
@@ -4796,6 +4885,18 @@
     "script"
    ],
    "source": "ai_loop/reach_check.py",
+   "required_capabilities": [],
+   "fallback": null
+  },
+  {
+   "name": "reach_check_3d",
+   "kind": "script",
+   "description": "Reachability check for a 3D platformer level (BACKLOG B-2407): the",
+   "tags": [
+    "python",
+    "script"
+   ],
+   "source": "ai_loop/reach_check_3d.py",
    "required_capabilities": [],
    "fallback": null
   },
