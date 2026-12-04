@@ -14,12 +14,23 @@ were all hand-written), while UZULook was the one asset that
 clearly earned its place (one call decided sky, sun, shadows and
 post). This kit is the 2D platformer kit's (B-2401..B-2405) other
 half: the reusable parts live in ai_loop/kits/platformer3d/
-(player3d.gd, collectible3d.gd, camera_rig.gd, game3d.gd,
-title3d.gd, playtest3d.gd, ui_probe3d.gd); their physics, look and
-camera numbers are published as data in
-ai_loop/presets/game/platformer3d.json and repeated in the level
-spec the scaffold writes (platformer_level_3d.json, format
-uzu-platformer-level-3d/1).
+(player3d.gd, collectible3d.gd, camera_rig.gd, decor3d.gd,
+pickup_effect3d.gd, game3d.gd, title3d.gd, playtest3d.gd,
+ui_probe3d.gd); their physics, look and camera numbers are
+published as data in ai_loop/presets/game/platformer3d.json and
+repeated in the level spec the scaffold writes
+(platformer_level_3d.json, format uzu-platformer-level-3d/1).
+
+The visual finish is part of the kit since B-2409: the scaffolded
+game builds its stage dressing by default (decor3d.gd's silhouette
+ring, arch, rocks and lamps with real warm point lights; platform
+top caps; light motes; pickup_effect3d.gd's burst on every
+collection; landing squash and dust) and unifies the published
+glow pair on both look paths, because the kit's 2026-12-04
+re-evaluation tied stock Godot at 41 points with its looks
+carried by the sky alone. The numbers are in the same preset
+(post_* / decor_* / fx_*); the spec carries a "decor" section
+(enabled + seed) the dressing is built from.
 
 The look is on by default: the level spec's "look" section names a
 UZULook atmosphere (default "golden_hour", quality "standard",
@@ -69,8 +80,9 @@ import reach_check_3d  # noqa: E402
 
 FORMAT = "uzu-platformer-kit-3d/1"
 KIT_DIR = os.path.join(HERE, "kits", "platformer3d")
-COMPONENTS = ["player3d.gd", "collectible3d.gd", "camera_rig.gd", "game3d.gd",
-              "title3d.gd", "playtest3d.gd", "ui_probe3d.gd"]
+COMPONENTS = ["player3d.gd", "collectible3d.gd", "camera_rig.gd", "decor3d.gd",
+              "pickup_effect3d.gd", "game3d.gd", "title3d.gd", "playtest3d.gd",
+              "ui_probe3d.gd"]
 
 PHYSICS = {"move_speed": 6.0, "jump_velocity": 9.0, "gravity": 22.0}
 
@@ -85,6 +97,36 @@ LOOK_ATMOSPHERE_IDS = {"clear": 0, "humid": 1, "golden_hour": 2, "night": 3}
 # Follow camera numbers (B-2406), same mirroring: camera_rig.gd
 # holds the constants, the preset publishes them.
 CAMERA = {"offset": [0.0, 8.5, 10.5], "follow_lerp": 0.08, "look_height": 1.0}
+
+# Visual finish numbers (B-2409), same mirroring: the kit parts
+# hold the constants (game3d.gd post / motes, decor3d.gd,
+# collectible3d.gd, pickup_effect3d.gd, player3d.gd dust), the
+# preset publishes them as post_* / decor_* / fx_*.
+VISUALS = {
+    "post_glow_threshold": 1.0,
+    "post_glow_bloom": 0.05,
+    "post_fog_begin": 15.0,
+    "post_fog_end": 48.0,
+    "decor_pillar_count": 10,
+    "decor_ring_radius_min": 27.0,
+    "decor_ring_radius_max": 33.0,
+    "decor_pillar_height_min": 6.0,
+    "decor_pillar_height_max": 14.0,
+    "decor_rock_count": 5,
+    "decor_lamp_count": 4,
+    "fx_motes": 96,
+    "fx_burst_count": 18,
+    "fx_collectible_emission": 3.5,
+    "fx_effect_seconds": 0.45,
+    "fx_land_dust": 12,
+    "fx_step_dust": 4,
+}
+
+# Backdrop decoration section of the level spec (B-2409):
+# decor3d.gd builds the stage dressing from it, deterministically
+# (the seed fixes the layout for screenshots and verification).
+# The reachability gate ignores the section by design.
+DECOR = {"enabled": True, "seed": 2409}
 
 VIEWPORT = (1152, 648)
 
@@ -139,6 +181,7 @@ def default_level_spec():
         "format": reach_check_3d.SPEC_FORMAT,
         "physics": dict(PHYSICS),
         "look": dict(LOOK),
+        "decor": dict(DECOR),
         "platforms": [
             {"x": 0, "z": 0, "w": 24, "d": 24, "top": 0.0, "h": 1.0},
             {"x": 5, "z": 2, "w": 4, "d": 4, "top": 0.9},

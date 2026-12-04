@@ -3780,7 +3780,10 @@ TOOL_USAGE = {
   3D platformer skeleton kit (B-2406): scaffold copies the kit parts
   into <project> and auto-runs verify (presence, the B-2407 3D
   reachability gate, a headless engine run, the real-play check and
-  the B-2408 UI layout check). The project slot is
+  the B-2408 UI layout check). Since B-2409 the scaffolded game
+  also builds its visual finish by default (decor with lamps,
+  caps, motes, bursts, squash, dust; numbers in the preset).
+  The project slot is
   required and comes before any options.""",
     "reach-check-3d": """usage: uzu.py reach-check-3d <project-or-spec> [--spec FILE] [--out PATH]
   3D reachability gate (B-2407): <project-or-spec> is a 3D level spec

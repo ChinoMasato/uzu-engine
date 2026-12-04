@@ -1,4 +1,4 @@
-"""B-2406 / B-2407 / B-2408: 3D platformer skeleton kit
+"""B-2406 / B-2407 / B-2408 / B-2409: 3D platformer skeleton kit
 (ai_loop/platformer_kit3d.py).
 
 Pins the 2026-12-04 3D comparison experiment's findings: the 3D side
@@ -43,7 +43,8 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(report["verdict"], "pass")
         for rel in ["project.godot", "title.tscn", "main.tscn", "platformer_level_3d.json",
                     "platformer_kit3d/player3d.gd", "platformer_kit3d/collectible3d.gd",
-                    "platformer_kit3d/camera_rig.gd", "platformer_kit3d/game3d.gd",
+                    "platformer_kit3d/camera_rig.gd", "platformer_kit3d/decor3d.gd",
+                    "platformer_kit3d/pickup_effect3d.gd", "platformer_kit3d/game3d.gd",
                     "platformer_kit3d/title3d.gd", "platformer_kit3d/playtest3d.gd",
                     "platformer_kit3d/ui_probe3d.gd"]:
             self.assertTrue((self.project / rel).is_file(), rel)
@@ -123,6 +124,64 @@ class ScaffoldTest(unittest.TestCase):
         if platformer_kit3d.find_engine_binary():
             self.assertEqual(report["playtest_status"], "pass")
             self.assertEqual(report["ui_layout_status"], "pass")
+
+
+class VisualsTest(unittest.TestCase):
+    """B-2409: the visual finish is data, like the physics -- the
+    post / decor / fx numbers must agree across the preset, the
+    Python dicts and the GDScript constants, the default spec must
+    carry the decor section the dressing is built from, and the
+    new visual parts must stay presentation-only (no physics
+    bodies: the gate and the playtest keep seeing the same level).
+    """
+
+    def test_visual_numbers_agree_across_preset_python_and_gdscript(self):
+        preset = json.loads((LOOP / "presets" / "game" / "platformer3d.json").read_text(encoding="utf-8"))
+        for key, value in platformer_kit3d.VISUALS.items():
+            self.assertEqual(preset[key], value, key)
+        spec = platformer_kit3d.default_level_spec()
+        self.assertEqual(spec["decor"], platformer_kit3d.DECOR)
+        sources = {
+            "game3d.gd": [("POST_GLOW_THRESHOLD", "post_glow_threshold"),
+                          ("POST_GLOW_BLOOM", "post_glow_bloom"),
+                          ("POST_FOG_BEGIN", "post_fog_begin"),
+                          ("POST_FOG_END", "post_fog_end"),
+                          ("MOTES", "fx_motes")],
+            "decor3d.gd": [("PILLAR_COUNT", "decor_pillar_count"),
+                           ("RING_RADIUS_MIN", "decor_ring_radius_min"),
+                           ("RING_RADIUS_MAX", "decor_ring_radius_max"),
+                           ("PILLAR_HEIGHT_MIN", "decor_pillar_height_min"),
+                           ("PILLAR_HEIGHT_MAX", "decor_pillar_height_max"),
+                           ("ROCK_COUNT", "decor_rock_count"),
+                           ("LAMP_COUNT", "decor_lamp_count")],
+            "collectible3d.gd": [("EMISSION_ENERGY", "fx_collectible_emission")],
+            "pickup_effect3d.gd": [("DURATION", "fx_effect_seconds"),
+                                   ("BURST_COUNT", "fx_burst_count")],
+            "player3d.gd": [("LAND_DUST", "fx_land_dust"),
+                            ("STEP_DUST", "fx_step_dust")],
+        }
+        for name, pairs in sources.items():
+            source = (LOOP / "kits" / "platformer3d" / name).read_text(encoding="utf-8")
+            for const, key in pairs:
+                m = re.search(rf"const {const} := ([\d.]+)", source)
+                self.assertIsNotNone(m, f"{name}:{const}")
+                self.assertEqual(float(m.group(1)), float(platformer_kit3d.VISUALS[key]),
+                                 f"{name}:{const}")
+
+    def test_new_visual_parts_are_presentation_only(self):
+        for name in ("decor3d.gd", "pickup_effect3d.gd"):
+            source = (LOOP / "kits" / "platformer3d" / name).read_text(encoding="utf-8")
+            self.assertNotIn("Collision", source, name)
+            self.assertNotIn("StaticBody3D", source, name)
+            self.assertNotIn("CharacterBody3D", source, name)
+
+    def test_decor_section_does_not_change_the_reach_gate(self):
+        spec = platformer_kit3d.default_level_spec()
+        with_decor = reach_check_3d.check_level(spec)
+        without = dict(spec)
+        without.pop("decor")
+        self.assertTrue(with_decor["ok"], with_decor)
+        self.assertEqual(with_decor["verdict"], reach_check_3d.check_level(without)["verdict"])
 
 
 class KitSourceGuardTest(unittest.TestCase):
