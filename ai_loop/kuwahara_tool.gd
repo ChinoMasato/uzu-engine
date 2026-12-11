@@ -1,11 +1,12 @@
 extends SceneTree
-## Standalone applier for the B-1904 Kuwahara prototype.
+## Standalone applier for the B-1904 Kuwahara filter, compute
+## (CompositorEffect) version, kept for comparison.
 ##
-## Deliberately NOT a `look` command: the backlog gate says the
-## filter stays out of the catalog until the RTX 4050 frame-cost
-## measurement passes, and the catalog is generated from
-## look_tool.gd's command branches. When the gate passes, this
-## folds into look_tool.gd as a normal command.
+## The catalogued command is `uzu.py look <project> kuwahara`
+## (look_tool.gd), which uses the fragment-shader version
+## (kuwahara_fragment.gdshader, radius 3 by default). Both give the
+## same pixels at the same cost (RTX 4050, 1080p, radius 4: +2.39 ms
+## each); this script stays so the two can be compared.
 ##
 ## Usage (through the editor binary, headless):
 ##   godot --headless --path <project> --script kuwahara_tool.gd \
@@ -68,4 +69,4 @@ func _run(args: PackedStringArray) -> Dictionary:
 		"radius": _option(args, "radius", "4").to_int(),
 		"script": "res://uzu/kuwahara_effect.gd",
 		"renderer_notes": "Forward+ only: CompositorEffect does not run in Compatibility (present but inert there)",
-		"gate": "prototype (B-1904): RTX 4050 1080p frame-cost measurement pending; not in the catalog until the gate passes"}
+		"note": "compute version kept for comparison (B-1904); the catalogued command is look kuwahara (fragment shader, radius 3)"}

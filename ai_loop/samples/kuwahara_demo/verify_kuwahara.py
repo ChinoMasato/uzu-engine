@@ -2,8 +2,11 @@
 """Verify the Kuwahara prototype flattens like paint (B-1904).
 
 Copies the kuwahara_demo stage (Forward+) to a temp dir,
-captures it, applies `uzu.py look kuwahara`, captures again, and
-measures the painterly signature:
+captures it, applies the filter, captures again, and measures the
+painterly signature. By default the filter is applied with the
+catalogued command `uzu.py look <project> kuwahara` (fragment
+shader, radius 3); `--method compute` applies the CompositorEffect
+version through kuwahara_tool.gd instead, for comparison:
 
 - the painterly signature: moderate-gradient pixels (smooth
   shading) become fewer and the subject crop's distinct colours
@@ -14,10 +17,11 @@ measures the painterly signature:
   pixels stays within 60%..140%) -- the filter flattens regions,
   it does not blur the drawing away.
 
-The frame-cost gate (RTX 4050 at 1080p) is NOT checked here; it
-needs the local GPU and stays open in the backlog.
+The frame cost is NOT measured here (it needs the local GPU and
+V-Sync off); the RTX 4050 1080p values are declared in
+look_presets.py (radius 3: +1.38 ms, budget 2 ms).
 
-Usage: GODOT=<editor binary> python3 verify_kuwahara.py
+Usage: GODOT=<editor binary> python3 verify_kuwahara.py [--method look|compute] [--radius 3]
 Exit 0 when the flattening signature holds.
 """
 
@@ -50,8 +54,8 @@ def run_uzu(project, *args):
 
 
 def run_kuwahara_tool(project):
-    """Apply the prototype through its standalone tool script
-    (deliberately not a catalogued look command, B-1904 gate)."""
+    """Apply the compute version through its standalone tool script
+    (kept for comparison with the catalogued look command)."""
     godot = os.environ["GODOT"]
     tool = os.path.join(LOOP, "kuwahara_tool.gd")
     proc = subprocess.run(
@@ -93,16 +97,24 @@ def stats(path):
 
 
 def main():
+    method = "compute" if "--method" in sys.argv and \
+        sys.argv[sys.argv.index("--method") + 1] == "compute" else "look"
+    radius = sys.argv[sys.argv.index("--radius") + 1] \
+        if "--radius" in sys.argv else "3"
     work = tempfile.mkdtemp(prefix="uzu_kuwahara_")
     project = os.path.join(work, "kuwahara_demo")
     shutil.copytree(HERE, project)
     before = os.path.join(work, "before.png")
     after = os.path.join(work, "after.png")
     run_uzu(project, "shot", "--out", before, "--frames", "8")
-    applied = run_kuwahara_tool(project)
+    if method == "compute":
+        applied = run_kuwahara_tool(project)
+    else:
+        applied = run_uzu(project, "kuwahara", "--scene",
+                          "res://main.tscn", "--radius", radius)
     run_uzu(project, "shot", "--out", after, "--frames", "8")
     b, a = stats(before), stats(after)
-    result = {"applied": applied, "before": b, "after": a,
+    result = {"method": method, "applied": applied, "before": b, "after": a,
               "shots": {"before": before, "after": after}}
     result["flattened"] = \
         a["moderate_gradient_pixels"] < b["moderate_gradient_pixels"] * 0.92 \

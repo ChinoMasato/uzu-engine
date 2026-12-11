@@ -31,6 +31,10 @@ extends SceneTree
 ##   water    --scene res://main.tscn [--position x,y,z] [--size 10,10] [--shallow #339e94] [--deep #04182a] [--clarity 2]
 ##            [--waves 0.6] [--wave-scale 1.5] [--wave-speed 1] [--swell 0.04] [--foam 0.3] [--refraction 0.03] [--reflection 1]
 ##            a water surface (B-727): color and see-through by depth, waves, refraction, shore foam, reflections
+##   kuwahara --scene res://main.tscn [--radius 3]   the Kuwahara paint filter (B-1904): a full-screen quad
+##            ("UZUKuwahara") with a fragment shader copied to res://uzu/kuwahara_fragment.gdshader flattens
+##            regions into painterly washes and keeps strong edges. Radius 3 (default) costs +1.4 ms at 1080p
+##            on an RTX 4050; radius 4 is over the 2 ms budget. Forward+ verified. Values in look_presets.py.
 ##   info     lists the options
 ## Prints one line "UZU_RESULT {json}" with {"ok": bool, ...}; exits 0 on success, 1 on error.
 
@@ -302,7 +306,7 @@ func _save_scene(root: Node, path: String) -> Error:
 
 func _run(args: PackedStringArray) -> Dictionary:
 	if args.is_empty() or args[0] == "info":
-		var info := {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "anime", "glass", "flame", "explosion", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
+		var info := {"ok": true, "particle": PARTICLES.keys(), "commands": ["apply", "hd2d", "particles", "godrays", "water", "palette", "film", "kuwahara", "anime", "glass", "flame", "explosion", "rig", "lamp", "camera", "material", "sprite", "texels", "pixel", "pixel-preset", "shot", "check", "panorama", "bake", "info"], "quality": QUALITIES.keys(), "atmosphere": ATMOSPHERES.keys(), "material": MATERIALS.keys() + ["foliage_wind"], "lens": LENSES.keys(), "eye": EYE_LEVELS.keys()}
 		# B-2107: the effect-method table (which method for
 		# water / flame / explosion, and what each is for) is
 		# declared once in effect_methods.json next to this
@@ -613,6 +617,16 @@ func _run(args: PackedStringArray) -> Dictionary:
 			mat.set_shader_parameter("bloom_radius", _option(args, "bloom-radius", "0.02").to_float())
 			rect.material = mat
 			done = {"glow_intensity": env.glow_intensity, "glow_strength": env.glow_strength, "glow_bloom": env.glow_bloom, "grain": _option(args, "grain", "0.25").to_float(), "vignette": _option(args, "vignette", "0.3").to_float(), "levels": _option(args, "levels", "0").to_int(), "contrast": _option(args, "contrast", "0.08").to_float(), "extensions": {"halation": args.has("--halation"), "chromatic_aberration": args.has("--aberration"), "masked_bloom": args.has("--bloom-masked")}, "post_node": "UZUFilmPost/FilmRect", "renderer_notes": "glow: Environment glow (all renderers); grain/vignette/color/extensions: canvas post shader (all renderers, Compatibility included); masked bloom leaves the emissive surface's own pixels unchanged by construction"}
+		"kuwahara":
+			var kradius := _option(args, "radius", "3")
+			if not kradius.is_valid_int() or kradius.to_int() < 1 or kradius.to_int() > 8:
+				root.free()
+				return _error("kuwahara --radius needs an integer 1..8 (3 is the adopted default)")
+			var kbuilt := _build_kuwahara(root, kradius.to_int())
+			if kbuilt.has("error"):
+				root.free()
+				return _error(str(kbuilt["error"]))
+			done = kbuilt
 		"rig":
 			done = UZULook.add_lighting_rig(root, atmosphere)
 		"lamp":
@@ -1138,3 +1152,50 @@ func _texels(root: Node, tolerance: float) -> Dictionary:
 		if not nearest:
 			warnings.append({"kind": "blurry_filter", "node": path, "message": "%s uses smooth texture filtering: pixel art blurs (use nearest)" % path})
 	return {"ok": warnings.is_empty(), "reference_texel": snappedf(reference, 0.0001), "sprites": items, "warnings": warnings}
+
+
+# B-1904: the Kuwahara paint filter, fragment version. The shader
+# is copied into the project as res://uzu/kuwahara_fragment.gdshader
+# (the kuwahara pattern) and drawn on a full-screen quad that reads
+# the screen texture. Applying again replaces the earlier quad.
+# The CompositorEffect version (kuwahara_effect.gd through
+# kuwahara_tool.gd) stays for comparison: same output, same cost.
+func _build_kuwahara(root: Node, radius: int) -> Dictionary:
+	var source: String = (get_script() as Resource).resource_path.get_base_dir() + "/kuwahara_fragment.gdshader"
+	var code := FileAccess.get_file_as_string(source)
+	if code.is_empty():
+		return {"error": "kuwahara shader source not found at " + source}
+	if not DirAccess.dir_exists_absolute("res://uzu"):
+		DirAccess.make_dir_absolute("res://uzu")
+	var out_file := FileAccess.open("res://uzu/kuwahara_fragment.gdshader", FileAccess.WRITE)
+	if out_file == null:
+		return {"error": "could not write res://uzu/kuwahara_fragment.gdshader"}
+	out_file.store_string(code)
+	out_file.close()
+	var shader := load("res://uzu/kuwahara_fragment.gdshader") as Shader
+	if shader == null:
+		return {"error": "copied kuwahara shader did not load"}
+	var old := root.get_node_or_null("UZUKuwahara")
+	if old != null:
+		root.remove_child(old)
+		old.free()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("radius", radius)
+	var node := MeshInstance3D.new()
+	node.name = "UZUKuwahara"
+	node.mesh = quad
+	node.material_override = mat
+	# The vertex shader puts the quad over the whole screen; a huge
+	# cull margin keeps it from being frustum-culled.
+	node.extra_cull_margin = 16384.0
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(node, true)
+	node.owner = root
+	return {"node": "UZUKuwahara", "radius": radius,
+		"shader": "res://uzu/kuwahara_fragment.gdshader",
+		"cost_ms_at_1080p_rtx4050": {"3": 1.38, "2": 0.75, "4": 2.39},
+		"budget_ms_at_1080p": 2.0,
+		"renderer_notes": "Fragment shader on a full-screen quad (hint_screen_texture); measured in Forward+ on an RTX 4050. The compute version (kuwahara_tool.gd, CompositorEffect) gives the same pixels and stays for comparison."}

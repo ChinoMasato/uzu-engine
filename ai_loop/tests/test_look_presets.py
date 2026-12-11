@@ -47,6 +47,12 @@ class PresetTest(unittest.TestCase):
         self.assertGreater(values["radius"], 0)
         # The B-1904 budget guide: 2 ms at 1080p on an RTX 4050.
         self.assertEqual(values["budget_ms_at_1080p"], 2.0)
+        # The adopted radius is the one whose measured cost fits.
+        measured = values["measured_ms_at_1080p"]
+        self.assertEqual(values["radius"], 3)
+        self.assertLessEqual(measured[str(values["radius"])],
+                             values["budget_ms_at_1080p"])
+        self.assertGreater(measured["4"], values["budget_ms_at_1080p"])
         self.assertIn("Forward+", str(preset["renderer_notes"]))
 
     def test_unknown_preset_raises(self):

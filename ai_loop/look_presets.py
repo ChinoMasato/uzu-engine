@@ -120,12 +120,14 @@ GLASS = {
     "refraction_scale": 0.04,
 }
 
-# The Kuwahara paint filter (B-1904): a prototype under a
-# measurement gate. The gate value lives here so the check that
-# closes the item reads the same number the iterations record
-# cites.
+# The Kuwahara paint filter (B-1904). The gate value lives here so
+# the check that closes the item reads the same number the
+# iterations record cites. RTX 4050, 1080p, V-Sync off, 20000
+# frames (2026-12-05): radius 4 +2.39 ms (over), radius 3 +1.38 ms,
+# radius 2 +0.75 ms; radius 3 adopted (owner decision 2026-12-05).
 KUWAHARA = {
-    "radius": 4,
+    "radius": 3,
+    "measured_ms_at_1080p": {"2": 0.75, "3": 1.38, "4": 2.39},
     "quadrants": 4,
     "budget_ms_at_1080p": 2.0,
     "renderer": "forward_plus",
@@ -151,16 +153,19 @@ PRESETS = {
         },
     },
     "kuwahara": {
-        "title": "Kuwahara paint filter (prototype, gated)",
+        "title": "Kuwahara paint filter (radius 3, measured)",
         "values": KUWAHARA,
         "extensions": {},
         "renderer_notes": {
-            "renderer": "Forward+ only: CompositorEffect does "
-                        "not run in Compatibility (the effect "
-                        "stays inert there and the result JSON "
-                        "says so).",
-            "gate": "Catalog entry waits for the RTX 4050 "
-                    "frame-cost measurement (B-1904).",
+            "renderer": "Measured in Forward+. The look "
+                        "command uses a fragment shader on a "
+                        "full-screen quad; the CompositorEffect "
+                        "version (kuwahara_tool.gd, kept for "
+                        "comparison) does not run in "
+                        "Compatibility.",
+            "gate": "Passed at radius 3 (+1.38 ms at 1080p "
+                    "on an RTX 4050, budget 2 ms); radius 4 "
+                    "is over budget (B-1904).",
         },
     },
     "anime": {
