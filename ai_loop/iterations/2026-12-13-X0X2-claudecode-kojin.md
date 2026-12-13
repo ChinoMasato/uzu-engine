@@ -23,7 +23,16 @@
 
 `python3 ai_loop/measure_mcp.py`（scene_new → node_add → node_set → scene_tree → project_validate → screenshot、1呼び出し＝1往復、6往復）
 
-- 2026-12-13 時点、この PC（Windows 11）には U.ZU フォークのエンジンがなく、計測できていない。素の Godot 4.7.2 では engine_tool.gd が UZUVfx などを解決できずに失敗する（エンジン側の正しい挙動）。CI の Windows 版（uzu-engine-editor-windows-x64-36e3c40…、78 MB）の取得は千野の確認待ち。測れたらここに追記する。
+- 環境: Windows 11 Home（platform 表記は Windows 10, AMD64）、Python 3.10、エンジン CI ビルド uzu-engine-editor-windows-x64-36e3c40…（4.8.rc.custom_build.36e3c40b0、editor＝デバッグ版）。千野の承認を得て取得（2026-12-13）。
+- 6往復、全手順 ok。3回計測（1回目はエンジン初回起動のキャッシュ作成込み）:
+
+| 回 | scene_new | node_add | node_set | scene_tree | project_validate | screenshot | 合計 |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.46 s | 1.67 s | 1.51 s | 1.10 s | 0.80 s | 6.19 s | 12.72 s |
+| 2 | 0.95 s | 0.75 s | 0.86 s | 0.93 s | 0.90 s | 2.93 s | 7.32 s |
+| 3 | 0.92 s | 0.96 s | 0.93 s | 0.89 s | 0.89 s | 2.78 s | 7.37 s |
+
+- 1呼び出しごとにエンジンを起動するので、各手順の約0.9秒はほぼ起動の時間。X1 で往復数を減らす効果はここに出るはず。
 
 ## X2 効果分類
 
@@ -165,7 +174,9 @@
 - tests/test_mcp_effects.py: 9件 pass（分類漏れゼロ、意図的な漏れの検出、仕様の例、annotations の一致、read-only の一覧と拒否、書き込み引数の拒否、no-eval の一覧と拒否、既定起動）。拒否した呼び出しは call_tool まで届かないことも確認。
 - tests/test_mcp_skills.py: 7件中2件が Windows で失敗。変更前のコードでも同じ2件が失敗する（テストが改行 CRLF のファイルを書くため）。今回の変更とは無関係。
 - tests/test_catalog.py: 2件失敗（実在パスの照合）。変更前のコードでも同じ2件が失敗する。この PC は ai_loop/ だけの部分チェックアウトなので、ai_loop の外を指す項目が見つからないため。
-- mcp_server.py --self-test と代表タスク: エンジン（U.ZU フォーク）待ち。
+- mcp_server.py --self-test（フラグなし、変更後のコード）: ok（12秒）。代表タスクもフラグなしで全手順 ok（上の表）。
+- 実エンジンでのフラグ確認: --read-only では scene_tree は ok、node_add と node_call は拒否されシーンは変わらない。--no-eval では node_add は ok、node_call だけ拒否。
+- 素の Godot 4.7.2 では engine_tool.gd が UZUVfx 等を解決できず失敗する（U.ZU 版が必要）。
 
 ## X1 への所見
 - read／undoable_change／destructive は、そのまま uzu_inspect（read）と uzu_execute（それ以外）の振り分けに使える。
