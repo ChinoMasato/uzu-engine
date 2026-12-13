@@ -5,8 +5,11 @@ Speaks the Model Context Protocol over stdio (JSON-RPC 2.0, one message per
 line) and runs ai_loop/uzu.py (engine and look) for each tool call, so an
 MCP client (for example Claude Code) can operate a project directly.
 
-Usage: ai_loop/mcp_server.py --project <project-dir>
+Usage: ai_loop/mcp_server.py --project <project-dir> [--read-only] [--no-eval]
        ai_loop/mcp_server.py --self-test
+
+--read-only offers and runs only tools whose effect is "read" (TOOL_EFFECTS);
+--no-eval hides and refuses tools that run code chosen outside the engine.
 
 Register with Claude Code, for example:
   claude mcp add uzu-engine -- python3 /path/to/ai_loop/mcp_server.py --project /path/to/game
@@ -529,6 +532,185 @@ TOOL_CAPABILITIES = {
 }
 
 
+# Effect classes (ORD-20261213-004 X2), the one place a tool's effect is declared.
+#   read             does not change the project or anything outside it
+#   undoable_change  changes the project in a way that can be undone (add/set/apply a preset, write a new file)
+#   destructive      deletes, overwrites, exports, changes project settings, runs project or outside code
+# A tool missing here counts as destructive (effect_of) and tests/test_mcp_effects.py fails.
+# Extras: "writes" = arguments that make a read tool write (a report file, a filed prompt request, a fix);
+#   --read-only refuses a call that sets one. "exec" = runs code chosen outside the engine (a method name,
+#   a shell command from a config, node scripts from a directory, the project's own Python); --no-eval
+#   hides and refuses these. Running the game inside the engine is destructive but not "exec".
+R, U, D = "read", "undoable_change", "destructive"
+OUT = {"writes": ["out"]}
+TOOL_EFFECTS = {
+    "animation_motion": (U, "writes a new .tscn with generated clips", {}),
+    "animation_align": (U, "writes aligned PNGs into a new directory", {}),
+    "dialogue_validate": (R, "validates a graph; out optionally writes the verified JSON", OUT),
+    "sfx_generate": (D, "runs the Lumina node scripts from a directory the caller can name (--lumina-dir) and writes WAVs", {"exec": True}),
+    "autopilot_play": (D, "plays the game: the project's scripts run for many frames; log optionally writes a play log", {}),
+    "design_check": (D, "imports and runs the project's verify_playthrough.py (Python outside the engine)", {"exec": True}),
+    "check_view": (U, "always writes check_view.json/png (default <project>/check_view)", {}),
+    "game_diagnose": (D, "live runs play the game and include design-check, which imports the project's Python", {"exec": True}),
+    "step_record": (D, "plays the game live with recorded inputs; out writes the record", {}),
+    "step_verify": (D, "replays the game live (the project's scripts run)", {}),
+    "rig_check": (R, "reads a GLB; out optionally writes the report", OUT),
+    "motion_check": (R, "reads a GLB clip; out optionally writes the report", OUT),
+    "audio_percept": (R, "reads WAVs; out optionally writes the report", OUT),
+    "visual_check": (R, "reads PNG frames; out optionally writes the report", OUT),
+    "composition_check": (R, "reads a screenshot; out optionally writes the report", OUT),
+    "anime_check": (R, "reads screenshots and a state dump; out optionally writes the report", OUT),
+    "share_encode": (R, "encodes a JSON file into a code; writes nothing", {}),
+    "share_decode": (R, "decodes a code; out optionally writes the JSON", OUT),
+    "idea_generate": (R, "returns an idea; out writes it, issue files a prompt request into the project", {"writes": ["out", "issue"]}),
+    "review_game": (R, "returns a review package; out writes it, issue files a prompt request into the project", {"writes": ["out", "issue"]}),
+    "platformer_kit": (D, "default scaffold copies kit parts and writes main.tscn and the level spec over existing ones, then runs the engine", {}),
+    "reach_check": (R, "computes reachability from a level spec; out optionally writes the report", OUT),
+    "platformer_kit_3d": (D, "default scaffold copies kit parts and writes title/main scenes and the level spec over existing ones, then runs the engine", {}),
+    "reach_check_3d": (R, "computes reachability from a 3D level spec; out optionally writes the report", OUT),
+    "pixel_check": (R, "reads a screenshot; out optionally writes the report", OUT),
+    "camera_check": (R, "reads a camera trajectory; out optionally writes the report", OUT),
+    "asset_recipe": (R, "returns declared recipes and plans; writes nothing", {}),
+    "manga_direction": (R, "lists, validates or plans a sequence; out / exclude_out optionally write files", {"writes": ["out", "exclude_out"]}),
+    "pose_to_pose": (U, "writes a new GLB with the baked clip", {}),
+    "cine_camera": (R, "lists, generates or validates trajectories; out optionally writes one", OUT),
+    "music_generate": (U, "writes WAVs into the project's bgm folder", {}),
+    "debug_capture": (D, "plays the game (the project's scripts run) and writes screenshots", {}),
+    "catalog_search": (R, "searches the feature catalog", {}),
+    "replay_compare": (R, "compares two log files", {}),
+    "scene_new": (D, "creates a scene file and silently overwrites an existing scene at that path", {}),
+    "scene_tree": (R, "lists nodes", {}),
+    "node_props": (R, "lists a node's properties", {}),
+    "node_get": (R, "reads a property", {}),
+    "node_set": (U, "sets a property and saves", {}),
+    "node_add": (U, "adds a node and saves", {}),
+    "scatter": (U, "adds one MultiMesh of props and saves; applying again replaces it", {}),
+    "lod": (U, "adds LOD levels (and with imports turns on LOD generation in import settings)", {}),
+    "pbr_presets_apply": (U, "applies material presets and writes their textures", {}),
+    "node_instance": (U, "instances a scene under a parent and saves", {}),
+    "node_remove": (D, "removes a node", {}),
+    "node_reparent": (U, "moves a node under another parent; moving it back undoes it", {}),
+    "node_call": (D, "calls any method on a node with any arguments", {"exec": True}),
+    "signal_connect": (U, "adds a persistent connection and saves", {}),
+    "script_attach": (U, "attaches a script and saves", {}),
+    "script_check": (R, "checks a script without running it", {}),
+    "class_list": (R, "lists engine classes", {}),
+    "class_describe": (R, "describes a class", {}),
+    "project_run": (D, "runs the project headless: its scripts run", {}),
+    "input_actions": (R, "lists input actions", {}),
+    "resource_new": (D, "creates a .tres and overwrites an existing file at that path", {}),
+    "resource_props": (R, "lists a resource's properties", {}),
+    "resource_get": (R, "reads a resource property", {}),
+    "resource_set": (U, "sets a resource property and saves", {}),
+    "setting_get": (R, "reads a project setting", {}),
+    "setting_set": (D, "overwrites a project setting in project.godot", {}),
+    "action_add": (D, "changes the input map in project.godot (replace drops existing events)", {}),
+    "action_remove": (D, "removes an input action from project.godot", {}),
+    "assets_import": (U, "regenerates import caches; source assets are untouched", {}),
+    "import_get": (R, "reads import settings", {}),
+    "import_set": (D, "overwrites an import setting and reimports", {}),
+    "export_preset": (D, "creates or overwrites an export preset in export_presets.cfg", {}),
+    "export_presets": (R, "lists export presets", {}),
+    "export_templates": (R, "lists export template locations", {}),
+    "project_export": (D, "exports the project (writes build files outside the scene data)", {}),
+    "frame_benchmark": (D, "runs the project (in a copy) for many frames: its scripts run", {}),
+    "project_map": (R, "builds a static map of the project", {}),
+    "project_uids": (R, "checks UIDs; fix applies the proposed fixes to files", {"writes": ["fix"]}),
+    "map_import": (U, "writes a corrected map PNG", {}),
+    "map_estimate": (D, "runs the shell command configured in estimators.json", {"exec": True}),
+    "sfx_make": (U, "writes a new WAV", {}),
+    "sfx_presets": (R, "lists presets", {}),
+    "sfx_sprite": (U, "writes a WAV and its manifest", {}),
+    "vfx_describe": (R, "validates a recipe", {}),
+    "vfx_recipes": (R, "lists recipes", {}),
+    "project_validate": (R, "loads every scene, resource and script and lists problems; saves nothing", {}),
+    "screenshot": (U, "renders the main scene and writes a PNG", {}),
+    "look_anime": (U, "applies the anime look preset to a scene", {}),
+    "look_film": (U, "applies the film finish preset to a scene", {}),
+    "look_flame": (U, "places a flame kit; applying again replaces it", {}),
+    "look_explosion": (U, "places an explosion node; applying again replaces it", {}),
+    "look_pixel_preset": (D, "overwrites project settings (base resolution, stretch, filtering, snapping)", {}),
+    "look_glass": (U, "applies the glass preset", {}),
+    "panorama": (U, "renders around the camera and writes a PNG", {}),
+    "image_check": (R, "reads a PNG", {}),
+    "look_apply": (U, "applies the U.ZU look", {}),
+    "look_hd2d": (U, "applies the HD-2D preset", {}),
+    "look_particles": (U, "adds a particles node", {}),
+    "look_godrays": (U, "adds a god-ray node", {}),
+    "look_water": (U, "adds a water surface (reflect also writes the reflection policy setting)", {}),
+    "look_rich": (R, "measures a scene (may render one frame); saves nothing", {}),
+    "ui_report": (R, "measures a UI scene headless; shot optionally writes a PNG", {"writes": ["shot"]}),
+    "map_nature": (U, "generates a map into a scene (replace rebuilds the same-named map)", {}),
+    "map_city": (U, "generates a city into a scene (replace rebuilds the same-named city)", {}),
+    "map_walk": (R, "simulates a walker in the scene; saves nothing", {}),
+    "map_walk_graph": (R, "simulates a walker along a region graph; saves nothing", {}),
+    "scene_audit": (R, "re-reads a saved scene; out optionally writes the report", OUT),
+    "collision_check": (R, "rasterizes collision; out / heatmap optionally write files", {"writes": ["out", "heatmap"]}),
+    "map_options": (R, "lists map keys", {}),
+    "scene_build": (D, "writes a whole scene from a spec over an existing one", {}),
+    "scene_enrich": (U, "adds preset props; applying again replaces them", {}),
+    "ui_build": (D, "writes a whole UI scene from a spec over an existing one", {}),
+    "look_palette": (U, "adds a palette post effect", {}),
+    "look_rig": (U, "adds fill and rim lights", {}),
+    "look_lamp": (U, "adds a lamp", {}),
+    "look_camera": (U, "sets camera lens values", {}),
+    "lightmap_bake": (U, "bakes lightmap data (prepare turns on UV2 for primitive meshes)", {}),
+    "look_sprite": (U, "changes sprite materials", {}),
+    "look_texels": (R, "checks texel density", {}),
+    "look_pixel": (U, "sets texel size and filtering on sprites (snap moves them)", {}),
+    "look_material": (U, "creates a material file or assigns one", {}),
+}
+EFFECTS = (R, U, D)
+
+
+def missing_effects(tools=None, effects=None):
+    """Tools with no valid effect declaration (they would be treated as destructive)."""
+    tools, effects = TOOLS if tools is None else tools, TOOL_EFFECTS if effects is None else effects
+    return sorted(n for n in tools if n not in effects or effects[n][0] not in EFFECTS or not effects[n][1])
+
+
+def effect_of(name):
+    """The tool's effect class; a tool with no declaration is treated as destructive."""
+    entry = TOOL_EFFECTS.get(name)
+    return entry[0] if entry and entry[0] in EFFECTS else D
+
+
+def _extras(name):
+    entry = TOOL_EFFECTS.get(name)
+    return entry[2] if entry else {}
+
+
+def is_exec(name):
+    return bool(_extras(name).get("exec"))
+
+
+def annotations_of(name):
+    """MCP tool annotations, generated from the effect class (never hand-written)."""
+    effect = effect_of(name)
+    return {"readOnlyHint": effect == R, "destructiveHint": effect == D}
+
+
+def allowed(name, mode):
+    """Whether a tool is offered under the server mode ({"read_only": bool, "no_eval": bool})."""
+    if mode.get("read_only") and effect_of(name) != R:
+        return False
+    if mode.get("no_eval") and is_exec(name):
+        return False
+    return True
+
+
+def refusal(name, arguments, mode):
+    """Why a call is refused under the mode, or None when it may run."""
+    if not allowed(name, mode):
+        why = "read-only mode" if mode.get("read_only") and effect_of(name) != R else "no-eval mode"
+        return f"{name} is not available in {why} (effect: {effect_of(name)}{', runs outside code' if is_exec(name) else ''})"
+    if mode.get("read_only"):
+        used = [k for k in _extras(name).get("writes", []) if (arguments or {}).get(k) not in (None, "", False)]
+        if used:
+            return f"{name} with {', '.join(used)} writes files, which read-only mode does not allow"
+    return None
+
+
 def _parse_frontmatter(text, fallback_name):
     name = fallback_name
     description = ""
@@ -624,7 +806,8 @@ def call_tool(project, name, arguments):
     return {"content": [{"type": "text", "text": text}], "isError": not ok}
 
 
-def handle(project, message):
+def handle(project, message, mode=None):
+    mode = mode or {}
     method, mid = message.get("method"), message.get("id")
     if method == "initialize":
         result = {"protocolVersion": PROTOCOL_VERSION, "capabilities": CAPABILITIES, "serverInfo": SERVER_INFO}
@@ -653,11 +836,15 @@ def handle(project, message):
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "unknown resource uri"}}
         result = {"contents": [{"uri": resource["uri"], "mimeType": resource["mimeType"], "text": resource["text"]}]}
     elif method == "tools/list":
-        result = {"tools": [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}} for n, (_, _, d, p, r) in TOOLS.items()]}
+        result = {"tools": [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}, "annotations": annotations_of(n)}
+                            for n, (_, _, d, p, r) in TOOLS.items() if allowed(n, mode)]}
     elif method == "tools/call":
         params = message.get("params", {})
         if params.get("name") not in TOOLS:
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": f"unknown tool {params.get('name')}"}}
+        why = refusal(params["name"], params.get("arguments"), mode)
+        if why:  # Refused, never run silently (X2 read-only / no-eval gate).
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": why}}
         result = call_tool(project, params["name"], params.get("arguments"))
     elif method == "ping":
         result = {}
@@ -668,13 +855,13 @@ def handle(project, message):
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
-def serve(project):
+def serve(project, mode=None):
     for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
         try:
-            response = handle(project, json.loads(line))
+            response = handle(project, json.loads(line), mode)
         except Exception as e:  # Keep serving; report the failure to the client.
             response = {"jsonrpc": "2.0", "id": None, "error": {"code": -32603, "message": str(e)}}
         if response is not None:
@@ -752,7 +939,11 @@ def main():
     if "--project" not in sys.argv:
         print(__doc__, file=sys.stderr)
         return 2
-    serve(os.path.abspath(sys.argv[sys.argv.index("--project") + 1]))
+    # --read-only: offer and run only "read" tools (and refuse their file-writing arguments).
+    # --no-eval: hide and refuse tools that run code chosen outside the engine (TOOL_EFFECTS "exec").
+    # Without flags the server behaves as before (tools/list only gains the generated annotations).
+    mode = {"read_only": "--read-only" in sys.argv, "no_eval": "--no-eval" in sys.argv}
+    serve(os.path.abspath(sys.argv[sys.argv.index("--project") + 1]), mode)
     return 0
 
 
